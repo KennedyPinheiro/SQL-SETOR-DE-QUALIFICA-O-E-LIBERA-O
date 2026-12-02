@@ -1,0 +1,248 @@
+/* Transmissão narrativa: usa a base de modal e os tokens visuais do jogo. */
+.narrative-transmission-backdrop {
+  z-index: 1100;
+}
+
+.narrative-transmission {
+  width: min(620px, 100%);
+  border-color: #46534b;
+}
+
+.narrative-transmission .modal-header h2 {
+  color: var(--green);
+}
+
+.narrative-transmission-body {
+  padding: 18px 20px 20px;
+}
+
+.transmission-origin {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: #151b1f;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--green2);
+}
+
+.transmission-origin-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #46534b;
+  background: #20282e;
+  color: var(--green);
+  font: 600 11px var(--mono);
+  letter-spacing: .4px;
+}
+
+.transmission-identity {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.transmission-identity strong {
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font: 600 15px var(--mono);
+  letter-spacing: .35px;
+}
+
+.transmission-identity span,
+.transmission-identity small {
+  color: var(--muted);
+  font: 11px var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.transmission-identity small {
+  color: #aab5af;
+}
+
+.transmission-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: start;
+  color: var(--green);
+  font: 9px var(--mono);
+  letter-spacing: .7px;
+  white-space: nowrap;
+}
+
+.transmission-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px #9fc7a966;
+}
+
+.transmission-display {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 9px;
+  min-height: 132px;
+  max-height: min(38vh, 320px);
+  overflow-y: auto;
+  margin-top: 12px;
+  padding: 16px;
+  background: #11171a;
+  border: 1px solid #354149;
+  color: #dce4df;
+}
+
+.transmission-prompt {
+  padding-top: 2px;
+  color: var(--amber);
+  font: 600 14px var(--mono);
+}
+
+.transmission-display p {
+  min-width: 0;
+  margin: 0;
+  color: #dce4df;
+  font: 14px/1.75 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.transmission-cursor {
+  width: 7px;
+  height: 16px;
+  margin-top: 4px;
+  background: var(--green);
+  animation: transmission-cursor 1s steps(2, start) infinite;
+}
+
+.transmission-cursor.is-hidden {
+  visibility: hidden;
+}
+
+@keyframes transmission-cursor {
+  to { visibility: hidden; }
+}
+
+.transmission-accessible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.transmission-footer {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.transmission-footer > span {
+  color: var(--muted);
+  font: 10px var(--mono);
+  letter-spacing: .7px;
+}
+
+.transmission-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.transmission-actions .button {
+  min-height: 38px;
+}
+
+.transmission-actions [data-transmission-speed] {
+  border: 1px solid var(--line);
+  background: #20282e;
+  color: #c2cbc8;
+}
+
+.transmission-actions [data-transmission-speed]:hover {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.narrative-transmission button:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+
+@media (max-width: 520px) {
+  .narrative-transmission-backdrop {
+    align-items: flex-end;
+    padding: 10px;
+  }
+
+  .narrative-transmission {
+    max-height: min(88vh, 760px);
+  }
+
+  .narrative-transmission-body {
+    padding: 14px;
+  }
+
+  .transmission-origin {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 9px;
+    padding: 10px;
+  }
+
+  .transmission-origin-mark {
+    width: 38px;
+    height: 38px;
+    font-size: 10px;
+  }
+
+  .transmission-status {
+    grid-column: 2;
+    margin-top: -2px;
+  }
+
+  .transmission-display {
+    min-height: 110px;
+    max-height: 42vh;
+    padding: 12px;
+  }
+
+  .transmission-display p {
+    font-size: 12px;
+  }
+
+  .transmission-footer {
+    align-items: stretch;
+    padding: 12px 14px;
+  }
+
+  .transmission-footer > span {
+    width: 100%;
+  }
+
+  .transmission-actions {
+    width: 100%;
+  }
+
+  .transmission-actions .button {
+    flex: 1 1 auto;
+    padding: 10px 8px;
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transmission-cursor {
+    animation: none;
+  }
+}
+
+body.reduce-motion .transmission-cursor {
+  animation: none;
+}

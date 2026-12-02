@@ -13,6 +13,7 @@
         rel="stylesheet">
     <link rel="stylesheet" href="css/global.css">
     <link rel="stylesheet" href="css/game.css">
+    <link rel="stylesheet" href="css/narrative-transmission.css">
     <link rel="icon" href="./favicon.ico?v=2" type="image/x-icon">
     <script src="https://cdn.jsdelivr.net/npm/alasql@4/dist/alasql.min.js"></script>
 </head>
@@ -401,6 +402,50 @@
         </section>
     </div>
 
+    <div id="narrative-transmission" class="modal-backdrop narrative-transmission-backdrop"
+        aria-hidden="true">
+        <section class="modal narrative-transmission" role="dialog" aria-modal="true"
+            aria-labelledby="narrative-transmission-title">
+            <header class="modal-header">
+                <div>
+                    <small id="narrative-transmission-channel">RÁDIO INTERNO · CANAL DE SEGURANÇA</small>
+                    <h2 id="narrative-transmission-title">TRANSMISSÃO RECEBIDA</h2>
+                </div>
+                <button type="button" class="modal-close" data-transmission-close
+                    aria-label="Encerrar transmissão">×</button>
+            </header>
+            <div class="narrative-transmission-body">
+                <div class="transmission-origin">
+                    <span class="transmission-origin-mark" aria-hidden="true">S.Q.L.</span>
+                    <div class="transmission-identity">
+                        <strong id="narrative-transmission-sender">COMANDO</strong>
+                        <span id="narrative-transmission-rank">—</span>
+                        <small id="narrative-transmission-sector">ORIGEM NÃO IDENTIFICADA</small>
+                    </div>
+                    <span class="transmission-status"><i aria-hidden="true"></i> RECEBIDO</span>
+                </div>
+                <div class="transmission-display" aria-hidden="true">
+                    <span class="transmission-prompt">&gt;</span>
+                    <p id="narrative-transmission-text"></p>
+                    <span class="transmission-cursor"></span>
+                </div>
+                <p id="narrative-transmission-accessible" class="transmission-accessible"
+                    role="status" aria-live="polite"></p>
+            </div>
+            <footer class="modal-footer transmission-footer">
+                <span id="narrative-transmission-counter">CANAL ABERTO</span>
+                <div class="transmission-actions">
+                    <button type="button" class="button button-quiet" data-transmission-speed>
+                        ACELERAR TEXTO
+                    </button>
+                    <button type="button" class="button button-green" data-transmission-advance>
+                        AVANÇAR
+                    </button>
+                </div>
+            </footer>
+        </section>
+    </div>
+
     <!-- Configurações e recursos -->
     <script src="js/settings.js"></script>
     <script src="js/portraits.js"></script>
@@ -427,6 +472,7 @@
     <script src="js/interface/suspicion-ui.js"></script>
     <script src="js/interface/modals.js"></script>
     <script src="js/interface/building.js"></script>
+    <script src="js/interface/narrative-transmission.js"></script>
 
     <!-- Progressão narrativa independente das mecânicas da partida -->
     <script src="js/systems/narrative.js"></script>
