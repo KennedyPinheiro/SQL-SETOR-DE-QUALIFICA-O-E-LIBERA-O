@@ -337,6 +337,9 @@ if (requestedMode === "falha" || requestedMode === "classico") {
   selectMode(gameState.modeConfig[requestedMode] ? requestedMode : "normal");
 }
 
+// Inicializa a campanha narrativa sem interferir no estado ou no fluxo do jogo.
+window.NarrativeManager?.initialize();
+
 /* Inicializa partida */
 
 startGame();

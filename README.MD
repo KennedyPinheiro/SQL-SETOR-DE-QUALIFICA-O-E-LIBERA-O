@@ -159,6 +159,7 @@ sql-game/
     │   ├── sql.js
     │   ├── decision.js
     │   ├── events.js
+    │   ├── narrative.js
     │   └── timer.js
     └── interface/
         ├── visitor-ui.js
@@ -168,4 +169,4 @@ sql-game/
         └── building.js
 ```
 
-`index.html`, `game.html` e `practice.html` carregam as páginas ativas. `js/script.js` é um backup legado e não é carregado por essas páginas; as regras atuais da partida ficam nos módulos listados acima.
+`index.html`, `game.html` e `practice.html` carregam as páginas ativas. `js/script.js` é um backup legado e não é carregado por essas páginas. `js/systems/narrative.js` mantém o progresso dos expedientes e os desbloqueios em uma chave própria do `localStorage`, separado do estado da partida e dos eventos aleatórios; ele ainda não apresenta diálogos ou transmissões. As regras da partida ficam nos módulos listados acima.
