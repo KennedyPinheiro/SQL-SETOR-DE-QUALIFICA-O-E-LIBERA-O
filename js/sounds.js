@@ -204,19 +204,14 @@
 
     document.addEventListener('mouseover', (event) => {
         const element = event.target.closest('[data-hover-sound]');
-
         if (!element || element === lastHoveredElement) return;
-
         lastHoveredElement = element;
-
         playSound(element.dataset.hoverSound);
     });
 
     document.addEventListener('mouseout', (event) => {
         const element = event.target.closest('[data-hover-sound]');
-
         if (!element) return;
-
         if (!element.contains(event.relatedTarget)) {
             lastHoveredElement = null;
         }
