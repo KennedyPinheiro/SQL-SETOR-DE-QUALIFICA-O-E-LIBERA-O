@@ -64,8 +64,10 @@
     return {
       decisions: 0,
       errors: 0,
+      authorizedEntries: 0,
       correctlyIdentifiedImpostors: 0,
       evidence: [],
+      occurrences: [],
       systemFailureObserved: false,
       storyVisitorObserved: false,
       pendingMessages: [],
@@ -75,6 +77,14 @@
 
   function saveStats(expeditionId, stats) {
     return manager()?.setFlag(statsKey(expeditionId), stats) ?? false;
+  }
+
+  function addOccurrence(stats, description) {
+    if (!stats.occurrences.includes(description)) stats.occurrences.push(description);
+  }
+
+  function unlockDocument(id) {
+    manager()?.unlockDocument(id);
   }
 
   function wasSignaled(key) {
@@ -114,6 +124,7 @@
     const expeditionId = currentExpeditionId();
     const briefing = expeditionBriefings[expeditionId];
     if (!expeditionId) return;
+    unlockDocument("ordem-sql");
 
     const stats = readStats(expeditionId);
     if (stats.decisions >= VISITORS_PER_EXPEDITION) {
@@ -147,7 +158,9 @@
     const stats = readStats(expeditionId);
     if (!stats.systemFailureObserved) {
       stats.systemFailureObserved = true;
+      addOccurrence(stats, "Indisponibilidade temporária do terminal SQL.");
       saveStats(expeditionId, stats);
+      unlockDocument("registro-falha-terminal");
     }
   }
 
@@ -158,10 +171,18 @@
     const stats = readStats(expeditionId);
     stats.decisions++;
     if (!outcome.correct) stats.errors++;
+    if (outcome.authorized) stats.authorizedEntries++;
     if (outcome.correctlyIdentifiedImpostor) stats.correctlyIdentifiedImpostors++;
     stats.evidence = [...new Set([...stats.evidence, ...(outcome.evidence || [])])];
     if (activeStoryVisitorCase) stats.storyVisitorObserved = true;
     activeStoryVisitorCase = null;
+
+    if (!outcome.correct) {
+      addOccurrence(stats, "Decisão incorreta registrada e contabilizada no expediente.");
+    }
+    if (outcome.correctlyIdentifiedImpostor) {
+      addOccurrence(stats, "Impostor identificado após conferência do visitante.");
+    }
 
     const pending = stats.pendingMessages;
 
@@ -196,6 +217,8 @@
     }
 
     if (outcome.evidence?.includes("invalid_authorizer")) {
+      addOccurrence(stats, "Responsável indicado em autorização não localizado no cadastro.");
+      unlockDocument("registro-responsavel-inexistente");
       signalOnce("narrative-evidence:invalid-authorizer", {
         sender: "Major Augusto Vasconcelos",
         rank: "Major",
@@ -206,6 +229,8 @@
     }
 
     if (stats.storyVisitorObserved) {
+      addOccurrence(stats, "Caso de autorização incluído na revisão administrativa.");
+      unlockDocument("registro-atualizacao-listas");
       signalOnce("narrative-visitor:authorization-review", {
         sender: "Major Augusto Vasconcelos",
         rank: "Major",
@@ -240,23 +265,53 @@
     return {
       expeditionId,
       decisions: stats.decisions,
+      visitorsAnalyzed: stats.decisions,
+      authorizedEntries: stats.authorizedEntries,
       errors: stats.errors,
       correctlyIdentifiedImpostors: stats.correctlyIdentifiedImpostors,
       evidence: stats.evidence,
+      occurrences: stats.occurrences,
       systemFailureObserved: stats.systemFailureObserved,
-      storyVisitorObserved: stats.storyVisitorObserved
+      storyVisitorObserved: stats.storyVisitorObserved,
+      finalCommunication: endingReports[expeditionId]
     };
   }
 
   function appendExpeditionEnd(expeditionId, stats, messages) {
-    manager()?.completeExpedition(createReport(expeditionId, stats));
+    const report = createReport(expeditionId, stats);
+    manager()?.completeExpedition(report);
+    unlockDocument(`relatorio-${expeditionId}`);
+
+    if (expeditionId === "dia-01") unlockDocument("perfil-major-augusto");
+    if (expeditionId === "dia-02") unlockDocument("investigacao-sincronizacao");
+    if (expeditionId === "dia-03") unlockDocument("referencia-setor-antigo");
+
     messages.push({
       sender: "Major Augusto Vasconcelos",
       rank: "Major",
       sector: "Supervisão de Segurança Interna · CASN",
       channel: "RELATÓRIO DE ENCERRAMENTO · CASN",
-      text: endingReports[expeditionId]
+      text: formatEndingReport(report)
     });
+  }
+
+  function formatEndingReport(report) {
+    const occurrences = report.occurrences.length
+      ? report.occurrences.map((item, index) => `${index + 1}. ${item}`).join("\n")
+      : "Nenhuma ocorrência extraordinária registrada.";
+
+    return [
+      `RELATÓRIO DE ENCERRAMENTO · ${report.expeditionId.toUpperCase()}`,
+      `Visitantes analisados: ${report.visitorsAnalyzed}`,
+      `Entradas autorizadas: ${report.authorizedEntries}`,
+      `Impostores identificados: ${report.correctlyIdentifiedImpostors}`,
+      `Decisões incorretas: ${report.errors}`,
+      "Ocorrências relevantes:",
+      occurrences,
+      "",
+      "COMUNICAÇÃO FINAL · MAJ. AUGUSTO VASCONCELOS",
+      report.finalCommunication
+    ].join("\n");
   }
 
   function showNextBriefing(continueGame) {

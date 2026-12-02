@@ -57,6 +57,7 @@
         : gameState.isImpostor
           ? decision === false
           : decision === true,
+      authorized: decision === true,
       correctlyIdentifiedImpostor: gameState.isImpostor &&
         !gameState.requiresReferral && decision === false,
       evidence: [...gameState.discoveredEvidence],

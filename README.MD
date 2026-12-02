@@ -139,6 +139,7 @@ sql-game/
 │   ├── global.css
 │   ├── home.css
 │   ├── game.css
+│   ├── narrative-archive.css
 │   ├── narrative-transmission.css
 │   ├── practice.css
 │   └── leaves.css
@@ -169,7 +170,8 @@ sql-game/
         ├── suspicion-ui.js
         ├── modals.js
         ├── building.js
+        ├── narrative-archive.js
         └── narrative-transmission.js
 ```
 
-`index.html`, `game.html` e `practice.html` carregam as páginas ativas. `js/script.js` é um backup legado e não é carregado por essas páginas. `js/systems/narrative.js` mantém o progresso dos expedientes e os desbloqueios; `narrative-flow.js` transforma situações da partida em comunicações nos intervalos entre visitantes. A interface de transmissão fica em `js/interface/narrative-transmission.js` e usa a folha de estilos `css/narrative-transmission.css`. O progresso continua separado da investigação e dos eventos aleatórios. As regras da partida ficam nos módulos listados acima.
+`index.html`, `game.html` e `practice.html` carregam as páginas ativas. `js/script.js` é um backup legado e não é carregado por essas páginas. `js/systems/narrative.js` mantém o progresso dos expedientes e os documentos desbloqueados; `narrative-flow.js` transforma situações da partida em comunicações e relatórios nos intervalos entre visitantes. `js/interface/narrative-archive.js` apresenta os documentos encontrados no arquivo do menu. Essas camadas usam uma chave própria do `localStorage` e permanecem separadas da investigação SQL e dos eventos aleatórios.

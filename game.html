@@ -13,6 +13,7 @@
         rel="stylesheet">
     <link rel="stylesheet" href="css/global.css">
     <link rel="stylesheet" href="css/game.css">
+    <link rel="stylesheet" href="css/narrative-archive.css">
     <link rel="stylesheet" href="css/narrative-transmission.css">
     <link rel="icon" href="./favicon.ico?v=2" type="image/x-icon">
     <script src="https://cdn.jsdelivr.net/npm/alasql@4/dist/alasql.min.js"></script>
@@ -292,6 +293,8 @@
                 <button class="menu-action" onclick="openRulesFromMenu()"><span
                         class="menu-action-icon">?</span><span><strong>Ajuda</strong><small>Ver como o jogo
                             funciona</small></span></button>
+                <button class="menu-action" onclick="openNarrativeArchiveFromMenu()"><span
+                        class="menu-action-icon">▤</span><span><strong>Arquivo narrativo</strong><small>Consultar relatórios e documentos encontrados</small></span></button>
                 <button class="menu-action menu-action-exit" onclick="exitToHome()"><span
                         class="menu-action-icon">⏻</span><span><strong>Sair</strong><small>Encerrar a partida e voltar à
                             tela inicial</small></span></button>
@@ -446,6 +449,31 @@
         </section>
     </div>
 
+    <div id="narrative-archive" class="modal-backdrop narrative-archive-backdrop" aria-hidden="true">
+        <section class="modal narrative-archive" role="dialog" aria-modal="true"
+            aria-labelledby="narrative-archive-title">
+            <header class="modal-header">
+                <div>
+                    <small>CASN · ARQUIVO DE SEGURANÇA INTERNA</small>
+                    <h2 id="narrative-archive-title">DOCUMENTOS NARRATIVOS</h2>
+                </div>
+                <button type="button" class="modal-close" data-archive-close
+                    aria-label="Fechar arquivo">×</button>
+            </header>
+            <div class="narrative-archive-body">
+                <p class="narrative-archive-intro">Documentos liberados durante os expedientes. A disponibilidade depende dos registros encontrados e das ocorrências confirmadas.</p>
+                <nav id="narrative-archive-categories" class="narrative-archive-categories"
+                    aria-label="Categorias do arquivo"></nav>
+                <div id="narrative-archive-documents" class="narrative-archive-documents"
+                    aria-live="polite"></div>
+            </div>
+            <footer class="modal-footer narrative-archive-footer">
+                <span id="narrative-archive-count">0 DOCUMENTOS DISPONÍVEIS</span>
+                <button type="button" class="button button-green" data-archive-close>FECHAR ARQUIVO</button>
+            </footer>
+        </section>
+    </div>
+
     <!-- Configurações e recursos -->
     <script src="js/settings.js"></script>
     <script src="js/portraits.js"></script>
@@ -473,6 +501,7 @@
     <script src="js/interface/modals.js"></script>
     <script src="js/interface/building.js"></script>
     <script src="js/interface/narrative-transmission.js"></script>
+    <script src="js/interface/narrative-archive.js"></script>
 
     <!-- Progressão narrativa independente das mecânicas da partida -->
     <script src="js/systems/narrative.js"></script>
