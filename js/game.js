@@ -97,12 +97,17 @@ function nextTurn({ skipEventRoll = false } = {}) {
   /* Gera visitante */
 
   generateVisitor();
+  window.NarrativeFlow?.onVisitor({
+    ...gameState.currentVisitor,
+    investigationCase: gameState.investigationCase
+  });
 
   /* Sorteia evento aleatório */
 
   if (!skipEventRoll) {
     triggerRandomEvent();
   }
+  window.NarrativeFlow?.onGameEvent(gameState.activeEvent);
   
   if (gameState.activeEvent === "priority_visitor") {
     startPriorityTimer();

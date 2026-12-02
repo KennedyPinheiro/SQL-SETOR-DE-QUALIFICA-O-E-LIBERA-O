@@ -5,6 +5,7 @@
 let rulesReturnFocus = null;
 let rulesFromMenu = false;
 let menuReturnFocus = null;
+let rulesIsIntro = false;
 
 
 /* ========================================
@@ -50,6 +51,7 @@ function openRulesModal(isIntro = false, fromMenu = false) {
   if (failureRule) failureRule.hidden = !failureMode;
 
   rulesFromMenu = fromMenu === true;
+  rulesIsIntro = isIntro === true && !rulesFromMenu;
 
   const closeButton = document.getElementById("btn-rules-close");
 
@@ -92,6 +94,8 @@ function closeRulesModal() {
 
   modal.classList.remove("open");
   modal.setAttribute("aria-hidden", "true");
+  const wasIntro = rulesIsIntro;
+  rulesIsIntro = false;
 
   /* Retorno ao menu */
 
@@ -110,6 +114,7 @@ function closeRulesModal() {
   }
 
   rulesReturnFocus = null;
+  if (wasIntro) window.NarrativeFlow?.onIntroClosed();
 }
 
 
@@ -285,4 +290,6 @@ function restartGame() {
   if (menuButton) {
     menuButton.focus();
   }
+
+  window.NarrativeFlow?.onGameRestarted();
 }

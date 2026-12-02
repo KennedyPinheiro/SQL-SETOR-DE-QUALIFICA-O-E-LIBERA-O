@@ -51,6 +51,19 @@
 
     if (![true, false, "refer"].includes(decision)) return;
 
+    const narrativeOutcome = {
+      correct: gameState.requiresReferral
+        ? decision === "refer"
+        : gameState.isImpostor
+          ? decision === false
+          : decision === true,
+      correctlyIdentifiedImpostor: gameState.isImpostor &&
+        !gameState.requiresReferral && decision === false,
+      evidence: [...gameState.discoveredEvidence],
+      investigationCase: gameState.investigationCase,
+      turn: gameState.turn
+    };
+
     gameState.decisionLocked = true;
     if (typeof renderInterrogationUI === "function") renderInterrogationUI();
 
@@ -194,6 +207,7 @@
     ======================================== */
 
     updateHUD();
+    window.NarrativeFlow?.recordDecision(narrativeOutcome);
 
     /* ========================================
       ANIMAÇÕES
@@ -258,7 +272,8 @@
 
     later(() => {
       toast.classList.remove("show");
-      nextTurn();
+      if (window.NarrativeFlow) window.NarrativeFlow.afterDecision(nextTurn);
+      else nextTurn();
     }, 2300);
   }
 

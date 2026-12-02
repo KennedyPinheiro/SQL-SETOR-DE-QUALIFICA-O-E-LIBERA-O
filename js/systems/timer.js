@@ -227,6 +227,13 @@ function triggerPriorityTimeout() {
 
     gameState.lives--;
     gameState.turn++;
+    window.NarrativeFlow?.recordDecision({
+        correct: false,
+        correctlyIdentifiedImpostor: false,
+        timedOut: true,
+        evidence: [...gameState.discoveredEvidence],
+        investigationCase: gameState.investigationCase
+    });
 
     const approveButton = document.getElementById("btn-approve");
     const denyButton = document.getElementById("btn-deny");
@@ -261,6 +268,7 @@ function triggerPriorityTimeout() {
 
         if (toast) toast.classList.remove("show");
 
-        nextTurn();
+        if (window.NarrativeFlow) window.NarrativeFlow.afterDecision(nextTurn);
+        else nextTurn();
     }, 2300);
 }

@@ -25,6 +25,7 @@
   let fastText = false;
   let returnFocus = null;
   let isOpen = false;
+  let closeCallbacks = [];
 
   function normalizeTransmission(input) {
     if (!input || typeof input !== "object") return null;
@@ -47,9 +48,12 @@
     return window.getSqlSettings?.().animations !== false;
   }
 
-  function enqueue(transmissions) {
+  function enqueue(transmissions, options = {}) {
     const items = Array.isArray(transmissions) ? transmissions : [transmissions];
     const validItems = items.map(normalizeTransmission).filter(Boolean);
+    if (validItems.length && typeof options.onClose === "function") {
+      closeCallbacks.push(options.onClose);
+    }
     validItems.forEach(item => queue.push(item));
     if (!isOpen && queue.length) presentNext();
     else if (isOpen) {
@@ -150,7 +154,7 @@
       presentNext();
       return;
     }
-    closeTransmission();
+    closeTransmission("completed");
   }
 
   function accelerate() {
@@ -161,7 +165,7 @@
     typeNextCharacter();
   }
 
-  function closeTransmission() {
+  function closeTransmission(reason = "dismissed") {
     stopTyping();
     queue.length = 0;
     activeTransmission = null;
@@ -172,17 +176,27 @@
     speedButton.disabled = false;
     if (returnFocus && typeof returnFocus.focus === "function") returnFocus.focus();
     returnFocus = null;
+
+    const callbacks = closeCallbacks;
+    closeCallbacks = [];
+    callbacks.forEach(callback => {
+      try {
+        callback({ reason });
+      } catch (error) {
+        console.error("Falha ao concluir uma sequência de transmissão.", error);
+      }
+    });
   }
 
   advanceButton.addEventListener("click", advance);
   speedButton.addEventListener("click", accelerate);
-  closeButtons.forEach(button => button.addEventListener("click", closeTransmission));
+  closeButtons.forEach(button => button.addEventListener("click", () => closeTransmission("dismissed")));
 
   modal.addEventListener("keydown", event => {
     if (event.key === "Escape") {
       event.preventDefault();
       if (timerId !== null) revealAllText();
-      else closeTransmission();
+      else closeTransmission("dismissed");
       return;
     }
 
@@ -202,7 +216,7 @@
 
   window.NarrativeTransmission = Object.freeze({
     show: enqueue,
-    close: closeTransmission,
+    close: () => closeTransmission("dismissed"),
     isOpen: () => isOpen,
     pendingCount: () => queue.length
   });

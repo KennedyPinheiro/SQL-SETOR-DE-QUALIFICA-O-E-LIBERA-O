@@ -9,6 +9,8 @@ Os expedientes representam três etapas da integração do jogador ao S.Q.L. e p
 
 O **Major Augusto Vasconcelos** é a voz de supervisão e comunicação principal. A **Capitã Joana Reis** conduz o procedimento local e pode esclarecer dúvidas práticas. As comunicações opcionais abaixo são condicionais de roteiro, não regras de jogo já implementadas.
 
+Na integração inicial, cada expediente narrativo é encerrado após três decisões de visitantes. Essa contagem organiza briefings e relatórios sem alterar as regras de vida, pontuação, consultas ou temporizadores.
+
 ### Progressão de informação
 
 | Expediente | O jogador aprende | O que permanece sem resposta |
