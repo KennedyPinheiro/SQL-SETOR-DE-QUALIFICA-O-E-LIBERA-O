@@ -1,17 +1,20 @@
 .start-footer { align-items:center; }
 .start-footer-archive {
-  border: 0;
-  border-left: 1px solid #46564a;
-  border-right: 1px solid #46564a;
-  padding: 2px 16px;
-  color: #a3b19f;
-  background: transparent;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  border:1px solid #60765e;
+  padding:7px 12px;
+  color:#c4d2bd;
+  background:linear-gradient(180deg,#26362a,#18231b);
+  box-shadow:inset 0 1px #ffffff0d,0 2px 8px #0005;
   font: 11px var(--mono);
   letter-spacing: .8px;
   cursor: pointer;
-  transition: color .18s, background .18s;
+  transition:color .18s,border-color .18s,background .18s,box-shadow .18s,transform .18s;
 }
-.start-footer-archive:hover,.start-footer-archive:focus-visible { color:#e8c27b;background:#ffffff08;outline:1px solid #d7a85c88;outline-offset:2px; }
+.start-footer-archive:hover,.start-footer-archive:focus-visible { color:#f0d28f;border-color:#d7a85c;background:linear-gradient(180deg,#354333,#202b21);box-shadow:inset 0 1px #ffffff14,0 0 0 2px #d7a85c22,0 3px 10px #0007;outline:none;transform:translateY(-1px); }
+.start-footer-archive:active { transform:translateY(1px);box-shadow:inset 0 2px 5px #0008; }
 .installation-archive-backdrop { z-index: 1100; padding: 20px; }
 .installation-archive { width:min(820px,100%); max-height:min(760px,calc(100vh - 40px)); overflow:hidden; border:1px solid #637163; box-shadow:0 24px 90px #000b; }
 .installation-archive-header { border-bottom:1px solid #35443b; }
@@ -35,6 +38,14 @@
 .archive-map i { margin-top:45px; color:#e7eee2; font-size:9px; }
 .archive-map small { margin-top:15px; color:#96a393; font-size:8px; }
 .archive-checklist { display:flex; flex-direction:column; justify-content:center; gap:17px; }
+.archive-shift,.archive-version,.archive-report { display:flex; flex-direction:column; justify-content:center; gap:13px; }
+.archive-shift>b,.archive-version>small,.archive-report>small { color:#e7c77f; font-size:10px; letter-spacing:1px; }
+.archive-shift>span,.archive-version>div,.archive-report>span { color:#b9c5b4; font-size:9px; line-height:1.5; }
+.archive-shift>span i { display:inline-block; min-width:94px; color:#91a985; font-size:8px; font-style:normal; }
+.archive-shift>em,.archive-version>i,.archive-report>i { color:#94a28f; font-size:8px; font-style:normal; line-height:1.5; }
+.archive-version>div { display:flex; justify-content:space-between; gap:10px; border-bottom:1px solid #425044; padding-bottom:7px; }
+.archive-version>div b,.archive-report>b { color:#d7dfd1; font-size:9px; }
+.archive-report>span { margin-top:-11px; }
 .archive-checklist b,.archive-query small,.archive-document small { color:#e7c77f; font-size:10px; letter-spacing:1px; }
 .archive-checklist span { font-size:11px; }
 .archive-checklist i { margin-right:9px; color:#8da781; font-style:normal; }
@@ -62,7 +73,7 @@
 .installation-archive-close { margin-left:auto; }
 @media(max-width:620px) {
   .start-footer { justify-content:center; flex-wrap:wrap; padding:8px 12px; font-size:9px; }
-  .start-footer-archive { order:3; flex-basis:100%; padding:7px; border:0; border-top:1px solid #34443a; }
+  .start-footer-archive { order:0; flex-basis:auto; padding:7px 9px; }
   .installation-archive-backdrop { padding:10px; }
   .installation-archive { max-height:calc(100vh - 20px); }
   .installation-archive-body { padding:14px 16px 18px; }

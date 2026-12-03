@@ -11,7 +11,6 @@
   const countLabel = document.getElementById("narrative-archive-count");
   const closeButtons = modal.querySelectorAll("[data-archive-close]");
   const categoryOrder = [
-    "Relatórios diários",
     "Relatórios internos",
     "Comunicados militares",
     "Registros de ocorrências",
@@ -104,8 +103,8 @@
     (window.RunReports?.getAll() || []).forEach(report => {
       found.push({
         id: `relatorio-diario-${report.dayNumber}`,
-        category: "Relatórios diários",
-        title: `Relatório diário · Dia ${String(report.dayNumber).padStart(2, "0")}`,
+        category: "Relatórios internos",
+        title: `Relatório da partida · Dia ${String(report.dayNumber).padStart(2, "0")}`,
         origin: "Arquivo da partida atual · CASN",
         dailyReport: report,
         completedAt: report.completedAt
