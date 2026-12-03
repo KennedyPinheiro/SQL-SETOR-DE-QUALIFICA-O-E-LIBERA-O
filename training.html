@@ -13,13 +13,23 @@
     <link rel="icon" href="./favicon.ico?v=2" type="image/x-icon">
 </head>
 <body class="training-page">
-    <header class="training-header">
-        <a class="training-brand" href="index.html" aria-label="S.Q.L. — retornar à tela inicial">
-            <span class="training-brand-mark"><img src="Emblema SQL_ Setor de Liberação.png" alt="S.Q.L."></span>
-            <span><strong>SETOR DE QUALIFICAÇÃO E LIBERAÇÃO</strong><small>CENTRO DE INSTRUÇÃO OPERACIONAL · C.I.O.</small></span>
-        </a>
-        <div class="training-header-status"><span class="training-status-light"></span>AMBIENTE DE TREINAMENTO</div>
-        <a class="button button-quiet training-home-link" href="index.html">← TELA INICIAL</a>
+    <header class="training-topbar">
+        <div class="training-brand">
+            <div class="training-brand-mark"><img src="Emblema SQL_ Setor de Liberação.png" alt="S.Q.L."></div>
+            <div class="training-brand-info">
+                <strong>SETOR DE QUALIFICAÇÃO E LIBERAÇÃO</strong>
+                <small>CENTRO DE INSTRUÇÃO OPERACIONAL · C.I.O.</small>
+            </div>
+        </div>
+        <div class="training-header-status">
+            <span class="training-status-light"></span>
+            <span>C.I.O. · AMBIENTE DE TREINAMENTO</span>
+            <span class="training-top-divider" aria-hidden="true"></span>
+            <span>05 NÍVEIS</span>
+        </div>
+        <button type="button" id="training-menu-trigger" class="training-menu-trigger" aria-haspopup="dialog" aria-controls="training-menu-modal" aria-label="Abrir menu do C.I.O.">
+            <span class="training-menu-icon" aria-hidden="true"><i></i><i></i><i></i></span><span>MENU</span>
+        </button>
     </header>
 
     <main class="training-main">
@@ -55,7 +65,19 @@
     </main>
 
     <footer class="training-footer"><span>S.Q.L. TERMINAL · C.I.O.</span><span>ACESSO RESTRITO · DOCUMENTAÇÃO DE INSTRUÇÃO</span></footer>
+    <div id="training-menu-modal" class="modal-backdrop" aria-hidden="true">
+        <section class="modal training-menu-modal" role="dialog" aria-modal="true" aria-labelledby="training-menu-title">
+            <header class="modal-header">
+                <div><small>CENTRO DE INSTRUÇÃO OPERACIONAL</small><h2 id="training-menu-title">MENU DO C.I.O.</h2></div>
+                <button type="button" class="modal-close" data-training-menu-close aria-label="Fechar menu">×</button>
+            </header>
+            <div class="training-menu-actions">
+                <a class="training-menu-action" href="index.html"><span class="training-menu-action-icon" aria-hidden="true">⏻</span><span><strong>Tela inicial</strong><small>Retornar e selecionar outra modalidade.</small></span></a>
+            </div>
+        </section>
+    </div>
     <script src="js/training-content.js"></script>
     <script src="js/training.js"></script>
+    <script src="js/training-menu.js"></script>
 </body>
 </html>
