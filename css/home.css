@@ -206,6 +206,7 @@
   display: grid;
   gap: clamp(12px, 2vw, 28px);
   grid-template-columns: repeat(3, 1fr);
+  align-items:stretch;
 }
 
 .mode-card {
@@ -217,6 +218,32 @@
   cursor: pointer;
   min-height: clamp(125px, 17vh, 190px);
 }
+
+.modality-card {
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  text-decoration:none;
+  min-height:clamp(245px,30vh,330px);
+}
+
+.modality-card strong { font-size:clamp(22px,2vw,30px); line-height:1.12; }
+.modality-card .modality-action { margin-top:20px; color:#d7b46f; font:10px var(--mono); letter-spacing:.8px; }
+
+.service-modality {
+  min-width:0;
+  padding:clamp(14px,2.4vh,30px) clamp(12px,1.3vw,20px);
+  border:1px solid #4a5e52;
+  background:linear-gradient(145deg,#202e25,#17221c);
+}
+
+.service-modality h3 { margin:8px 0 4px; color:#e8eee9; font:700 clamp(20px,2vw,28px) var(--display); }
+.service-modality>p { margin:0 0 12px; color:#9eada2; font-size:12px; }
+.service-mode-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.service-mode-choice { min-width:0; min-height:135px; padding:12px 10px; }
+.service-mode-choice .mode-tag { font-size:8px; }
+.service-mode-choice strong { margin:7px 0 5px; font-size:17px; line-height:1.1; }
+.service-mode-choice small { font-size:11px; line-height:1.4; }
 
 .mode-tag {
   display: block;
@@ -449,6 +476,9 @@ body.reduce-motion .live-dot {
     grid-template-columns: 1fr;
   }
 
+  .modality-card { min-height:170px; }
+  .service-modality { padding:16px; }
+
   .mode-card {
     min-height: 0;
   }
@@ -472,6 +502,11 @@ body.reduce-motion .live-dot {
   .start-content {
     padding-bottom: 84px;
   }
+}
+
+@media(max-width:420px) {
+  .service-mode-options { grid-template-columns:1fr; }
+  .service-mode-choice { min-height:0; }
 }
 
 @media (max-width: 600px) {

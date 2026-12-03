@@ -53,20 +53,33 @@
             <h1 id="home-headline">ESSE NÃO É<br><em>DOS NOSSOS.</em></h1>
             <p id="start-description" class="start-description">Investigue visitantes, cruze documentos com registros e decida quem pode entrar.</p>
             <div class="start-divider"></div>
-            <h2>SELECIONE O MODO DE JOGO</h2>
+            <h2>SELECIONE UMA MODALIDADE</h2>
             <div class="mode-options">
-                <button type="button" aria-pressed="true" class="mode-card selected" data-mode="classico" data-hover-sound="hover" data-sound="select">
-                    <span class="mode-tag">PROTOCOLO DE ACESSO</span><strong>CLÁSSICO</strong>
-                    <small>Investigue visitantes com SQL, faça perguntas e decida se autoriza, nega ou encaminha.</small>
-                </button>
-                <button type="button" aria-pressed="false" class="mode-card" data-mode="falha" data-hover-sound="hover" data-sound="select">
-                    <span class="mode-tag">CONTINGÊNCIA</span><strong>FALHA DO SISTEMA</strong>
-                    <small>O terminal fica indisponível em todos os turnos. Decida com inspeção, declaração e recursos do quartel.</small>
-                </button>
-                <button type="button" aria-pressed="false" class="mode-card" data-mode="practice" data-hover-sound="hover" data-sound="select">
-                    <span class="mode-tag">AMBIENTE DE TREINO</span><strong>PRÁTICA SQL</strong>
-                    <small>Explore as cinco tabelas e treine consultas em um terminal livre, sem visitantes ou pressão.</small>
-                </button>
+                <a class="mode-card modality-card" href="training.html" data-hover-sound="hover">
+                    <span class="mode-tag">C.I.O. · DOCUMENTAÇÃO DE INSTRUÇÃO</span><strong>CENTRO DE INSTRUÇÃO</strong>
+                    <small>Capacitação progressiva em SQL, dos fundamentos às consultas avançadas.</small>
+                    <span class="modality-action">ACESSAR INSTRUÇÃO →</span>
+                </a>
+                <section class="service-modality" aria-labelledby="service-modality-title">
+                    <span class="mode-tag">PORTÃO NORTE · SERVIÇO OPERACIONAL</span>
+                    <h3 id="service-modality-title">CONTROLE DE ACESSO</h3>
+                    <p>Selecione o protocolo do expediente.</p>
+                    <div class="service-mode-options">
+                        <button type="button" aria-pressed="true" class="mode-card service-mode-choice selected" data-mode="classico" data-hover-sound="hover" data-sound="select">
+                            <span class="mode-tag">PROTOCOLO DE ACESSO</span><strong>CLÁSSICO</strong>
+                            <small>Investigue visitantes com SQL, faça perguntas e decida se autoriza, nega ou encaminha.</small>
+                        </button>
+                        <button type="button" aria-pressed="false" class="mode-card service-mode-choice" data-mode="falha" data-hover-sound="hover" data-sound="select">
+                            <span class="mode-tag">CONTINGÊNCIA</span><strong>FALHA DO SISTEMA</strong>
+                            <small>Terminal indisponível. Decida com inspeção, declaração e recursos do quartel.</small>
+                        </button>
+                    </div>
+                </section>
+                <a class="mode-card modality-card" href="practice.html" data-hover-sound="hover">
+                    <span class="mode-tag">L.A.D. · ANÁLISE E CONSULTA DE DADOS</span><strong>LABORATÓRIO DE ANÁLISE</strong>
+                    <small>Ambiente experimental para explorar tabelas e testar consultas SQL livremente.</small>
+                    <span class="modality-action">ACESSAR LABORATÓRIO →</span>
+                </a>
             </div>
             <button type="button" id="difficulty-trigger" class="difficulty-trigger" data-hover-sound="hover" aria-expanded="false" aria-controls="difficulty-selector" hidden>
                 <span id="difficulty-trigger-label">DIFICULDADE: NORMAL</span><span class="difficulty-trigger-chevron" aria-hidden="true">▾</span>
@@ -136,7 +149,7 @@
                         <span>
                             Explore <code>militares</code>, <code>lista_hoje</code>,
                             <code>logs_portao</code>, <code>autorizacoes</code> e
-                            <code>movimentacoes</code>. A Prática permite consultar livremente;
+                            <code>movimentacoes</code>. O L.A.D. permite consultar livremente;
                             no Clássico, investigue visitantes com SQL.
                         </span>
                     </li>

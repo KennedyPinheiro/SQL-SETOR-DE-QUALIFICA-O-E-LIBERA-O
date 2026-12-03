@@ -4,8 +4,7 @@
 
 const modes = {
     classico: { label: "CLÁSSICO" },
-    falha: { label: "FALHA DO SISTEMA" },
-    practice: { label: "PRÁTICA SQL" }
+    falha: { label: "FALHA DO SISTEMA" }
 };
 
 const difficultyDetails = {
@@ -72,23 +71,19 @@ function selectMode(mode) {
 
     const headline = document.getElementById("home-headline");
     if (headline) {
-        headline.innerHTML = mode === "practice"
-            ? "DOMINE O SQL.<br><em>NO SEU RITMO.</em>"
-            : mode === "falha"
-                ? "SEM TERMINAL.<br><em>SEM MARGEM.</em>"
-                : "ESSE NÃO É<br><em>DOS NOSSOS.</em>";
+        headline.innerHTML = mode === "falha"
+            ? "SEM TERMINAL.<br><em>SEM MARGEM.</em>"
+            : "ESSE NÃO É<br><em>DOS NOSSOS.</em>";
     }
 
     const description = document.getElementById("start-description");
     if (description) {
-        description.textContent = mode === "practice"
-            ? "Explore tabelas, importe seus dados e pratique consultas SQL sem pressão."
-            : mode === "falha"
-                ? "O terminal está indisponível. Use a inspeção e os recursos do quartel para decidir."
-                : "Investigue visitantes, cruze documentos com registros e decida quem pode entrar.";
+        description.textContent = mode === "falha"
+            ? "O terminal está indisponível. Use a inspeção e os recursos do quartel para decidir."
+            : "Investigue visitantes, cruze documentos com registros e decida quem pode entrar.";
     }
 
-    document.querySelectorAll(".mode-card").forEach(card => {
+    document.querySelectorAll(".service-mode-choice").forEach(card => {
         const active = card.dataset.mode === mode;
 
         card.classList.toggle("selected", active);
@@ -115,20 +110,16 @@ function selectMode(mode) {
     });
 
     if (startButton) {
-        startButton.textContent = mode === "practice"
-            ? "ABRIR TREINO SQL →"
-            : mode === "falha"
-                ? "INICIAR CONTINGÊNCIA →"
-                : "INICIAR TURNO →";
+        startButton.textContent = mode === "falha"
+            ? "INICIAR CONTINGÊNCIA →"
+            : "INICIAR TURNO →";
     }
 
     const hint = document.getElementById("start-mode-hint");
     if (hint) {
-        hint.textContent = mode === "practice"
-            ? "Consulte livremente as tabelas do quartel."
-            : mode === "falha"
-                ? "O terminal ficará bloqueado durante toda a partida."
-                : "O terminal SQL é sua principal ferramenta de investigação.";
+        hint.textContent = mode === "falha"
+            ? "O terminal ficará bloqueado durante toda a partida."
+            : "O terminal SQL é sua principal ferramenta de investigação.";
     }
 }
 
@@ -152,15 +143,13 @@ function startGame() {
 
     startingGame = true;
 
-    if (selectedMode !== "practice") window.RunReports?.beginNewRun();
+    window.RunReports?.beginNewRun();
 
     if (startButton) {
         startButton.disabled = true;
     }
 
-    const destination = selectedMode === "practice"
-        ? "practice.html"
-        : `game.html?mode=${selectedMode}&difficulty=${selectedDifficulty}`;
+    const destination = `game.html?mode=${selectedMode}&difficulty=${selectedDifficulty}`;
 
     if (!startScreen || !animationsEnabled()) {
         window.location.href = destination;
@@ -175,7 +164,7 @@ function startGame() {
 }
 
 /* Eventos dos cartões */
-document.querySelectorAll(".mode-card").forEach(card => {
+document.querySelectorAll(".service-mode-choice").forEach(card => {
     card.addEventListener("click", () => {
         selectMode(card.dataset.mode);
     });

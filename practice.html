@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#11151a">
-    <title>S.Q.L. — Prática SQL</title>
+    <title>S.Q.L. — L.A.D. · Laboratório de Análise de Dados</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Roboto+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -18,16 +18,16 @@
             <div class="brand-mark"><img src="Emblema SQL_ Setor de Liberação.png" alt="S.Q.L."></div>
             <div class="brand-info">
                 <strong>SETOR DE QUALIFICAÇÃO E LIBERAÇÃO</strong>
-                <small>AMBIENTE DE TREINAMENTO SQL</small>
+                <small>LABORATÓRIO DE ANÁLISE DE DADOS · L.A.D.</small>
             </div>
         </div>
         <div class="shift-status">
             <span class="live-dot"></span>
-            <span>BANCO DE LOGÍSTICA</span>
+            <span>L.A.D. · BANCO EXPERIMENTAL</span>
             <span class="top-divider"></span>
             <span id="practice-live-table-count">5 TABELAS</span>
         </div>
-        <button type="button" id="practice-menu-trigger" class="practice-menu-trigger" data-hover-sound="hover" aria-haspopup="dialog" aria-controls="practice-menu-modal" aria-label="Abrir menu da prática SQL">
+        <button type="button" id="practice-menu-trigger" class="practice-menu-trigger" data-hover-sound="hover" aria-haspopup="dialog" aria-controls="practice-menu-modal" aria-label="Abrir menu do L.A.D.">
             <span class="practice-menu-icon" aria-hidden="true"><i></i><i></i><i></i></span><span>MENU</span>
         </button>
     </header>
@@ -35,10 +35,10 @@
     <main class="practice-workspace">
         <aside class="practice-sidebar" aria-labelledby="database-title">
             <div class="practice-panel-heading">
-                <div><small>EXPLORADOR DE DADOS DIDÁTICOS</small><h1 id="database-title">BANCOS DE DADOS</h1></div>
+                <div><small>L.A.D. · EXPLORADOR DE DADOS</small><h1 id="database-title">BANCOS EXPERIMENTAIS</h1></div>
                 <span id="practice-table-count">5 TABELAS</span>
             </div>
-            <p class="practice-hint">Explore cada banco, tabela e coluna. Use uma ação da tabela para montar uma consulta inicial.</p>
+            <p class="practice-hint">Explore bancos, tabelas e colunas. Use uma ação do explorador para preparar uma consulta inicial.</p>
             <div class="practice-database-import">
                 <div>
                     <strong>CARREGAR BANCO DE DADOS</strong>
@@ -47,15 +47,15 @@
                 <button type="button" id="practice-import-data-button" data-hover-sound="hover">＋ IMPORTAR BANCO DE DADOS</button>
                 <input id="practice-import-data-file" type="file" accept=".csv,.tsv,.json,text/csv,application/json,text/tab-separated-values" multiple hidden>
             </div>
-            <p class="practice-hint practice-hint-compact">Scripts .SQL podem ser carregados no terminal. O banco de treino usa AlaSQL no navegador.</p>
+            <p class="practice-hint practice-hint-compact">Scripts .SQL podem ser carregados no terminal. O banco experimental usa AlaSQL no navegador.</p>
             <div id="practice-tables" class="practice-tables"></div>
             <div class="practice-sidebar-note">
-                <strong>AMBIENTE LIVRE</strong>
-                <span>Sem limite de consultas, visitantes, eventos ou pontuação. As tabelas são próprias deste treino; os dados reiniciam ao recarregar.</span>
+                <strong>LABORATÓRIO · AMBIENTE LIVRE</strong>
+                <span>Sem limite de consultas, visitantes, eventos ou pontuação. As tabelas são próprias do L.A.D.; os dados reiniciam ao recarregar.</span>
             </div>
         </aside>
 
-        <section class="practice-main" aria-label="Editor e resultado SQL">
+        <section class="practice-main" aria-label="Editor e resultados SQL do laboratório">
             <section class="practice-editor-panel">
                 <div class="practice-panel-heading">
                     <div><small>CONSULTA</small><h2>EDITOR SQL</h2></div>
@@ -113,14 +113,14 @@ LIMIT 10;</textarea>
     <div id="practice-menu-modal" class="modal-backdrop" aria-hidden="true">
         <section class="modal practice-menu-modal" role="dialog" aria-modal="true" aria-labelledby="practice-menu-title">
             <header class="modal-header">
-                <div><small>AMBIENTE DE TREINAMENTO</small><h2 id="practice-menu-title">MENU DA PRÁTICA</h2></div>
+                <div><small>LABORATÓRIO DE ANÁLISE DE DADOS</small><h2 id="practice-menu-title">MENU DO L.A.D.</h2></div>
                 <button type="button" class="modal-close" data-hover-sound="hover" data-practice-menu-close aria-label="Fechar menu">×</button>
             </header>
             <div class="practice-menu-actions">
-                <button type="button" class="practice-menu-action" data-hover-sound="hover" id="practice-menu-return"><span class="practice-menu-action-icon">▶</span><span><strong>Retornar</strong><small>Voltar ao terminal de prática SQL.</small></span></button>
+                <button type="button" class="practice-menu-action" data-hover-sound="hover" id="practice-menu-return"><span class="practice-menu-action-icon">▶</span><span><strong>Retornar</strong><small>Voltar ao terminal do laboratório.</small></span></button>
                 <button type="button" class="practice-menu-action" data-hover-sound="hover" id="practice-open-settings"><span class="practice-menu-action-icon">⚙</span><span><strong>Configurações</strong><small>Ajustar preferências da interface e áudio.</small></span></button>
-                <button type="button" class="practice-menu-action" data-hover-sound="hover" id="practice-open-help"><span class="practice-menu-action-icon">?</span><span><strong>Ajuda</strong><small>Consultar as instruções da tela de prática.</small></span></button>
-                <a class="practice-menu-action practice-menu-action-exit" data-hover-sound="hover" data-sound="click" href="index.html"><span class="practice-menu-action-icon">⏻</span><span><strong>Sair</strong><small>Voltar à tela inicial e escolher outro modo.</small></span></a>
+                <button type="button" class="practice-menu-action" data-hover-sound="hover" id="practice-open-help"><span class="practice-menu-action-icon">?</span><span><strong>Ajuda</strong><small>Consultar os recursos do L.A.D.</small></span></button>
+                <a class="practice-menu-action practice-menu-action-exit" data-hover-sound="hover" data-sound="click" href="index.html"><span class="practice-menu-action-icon">⏻</span><span><strong>Tela inicial</strong><small>Retornar e selecionar outra modalidade.</small></span></a>
             </div>
         </section>
     </div>
@@ -128,24 +128,24 @@ LIMIT 10;</textarea>
     <div id="practice-help-modal" class="modal-backdrop" aria-hidden="true">
         <section class="modal practice-help-modal" role="dialog" aria-modal="true" aria-labelledby="practice-help-title">
             <header class="modal-header">
-                <div><small>MANUAL DO OPERADOR · TERMINAL SQL</small><h2 id="practice-help-title">AJUDA DA PRÁTICA</h2></div>
+                <div><small>MANUAL DO OPERADOR · L.A.D.</small><h2 id="practice-help-title">AJUDA DO LABORATÓRIO</h2></div>
                 <button type="button" class="modal-close" data-hover-sound="hover" data-practice-help-close aria-label="Fechar ajuda">×</button>
             </header>
             <div class="practice-help-body">
-                <p>Use este ambiente para explorar dados e praticar SQL sem turnos, visitantes ou pontuação.</p>
+                <p>Use o Laboratório de Análise de Dados para explorar tabelas e experimentar SQL sem turnos, visitantes ou pontuação.</p>
                 <section><h3>CARREGAR UM BANCO</h3><p>Importe arquivos CSV ou TSV com cabeçalho, ou JSON com registros. Cada arquivo vira um agrupamento no explorador; arquivos JSON podem conter várias tabelas. Os dados importados existem nesta sessão e são descartados ao recarregar ou restaurar o banco.</p></section>
                 <section><h3>EXPLORAR E CONSULTAR</h3><p>Abra os acordeões em ordem: banco, tabela e coluna. “Consultar tabela” prepara um <code>SELECT *</code>; clicar em uma coluna prepara um <code>SELECT</code> daquela coluna. Edite o SQL e execute com o botão ou <kbd>Ctrl</kbd> + <kbd>Enter</kbd>.</p></section>
                 <section><h3>EDITOR E RESULTADOS</h3><p>O terminal usa o dialeto AlaSQL no navegador. Scripts <code>.sql</code> são carregados no editor para você revisar antes de executar. Arraste a divisória entre editor e resultados para ajustar o espaço. Oculte ou reabra os resultados pelo botão no cabeçalho do editor; ao executar uma consulta, os resultados voltam ao tamanho anterior.</p></section>
                 <section><h3>HISTÓRICO</h3><p>As instruções SQL executadas ficam no histórico local do navegador. Clique em uma entrada para carregá-la no editor. Use “Limpar” para apagar o histórico.</p></section>
             </div>
-            <footer class="modal-footer practice-help-footer"><span>PRÁTICA SQL · S.Q.L. TERMINAL</span><button type="button" class="button button-green" data-hover-sound="hover" data-practice-help-close>ENTENDI</button></footer>
+            <footer class="modal-footer practice-help-footer"><span>L.A.D. · S.Q.L. TERMINAL</span><button type="button" class="button button-green" data-hover-sound="hover" data-practice-help-close>ENTENDI</button></footer>
         </section>
     </div>
 
     <div id="settings-modal" class="modal-backdrop" aria-hidden="true">
         <section class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
             <header class="modal-header">
-                <div><small>AMBIENTE DE TREINAMENTO</small><h2 id="settings-title">CONFIGURAÇÕES</h2></div>
+                <div><small>LABORATÓRIO DE ANÁLISE DE DADOS</small><h2 id="settings-title">CONFIGURAÇÕES</h2></div>
                 <button type="button" class="modal-close" data-hover-sound="hover" data-settings-close aria-label="Fechar configurações">×</button>
             </header>
             <div class="settings-body">
