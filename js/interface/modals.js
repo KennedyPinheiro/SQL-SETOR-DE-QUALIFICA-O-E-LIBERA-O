@@ -221,6 +221,7 @@ function showGameOver(message) {
 ======================================== */
 
 function restartGame() {
+  window.RunReports?.beginNewRun();
   /* Limpa temporizadores */
 
   clearPendingTimers();

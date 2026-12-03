@@ -13,6 +13,7 @@
         rel="stylesheet">
     <link rel="stylesheet" href="css/global.css">
     <link rel="stylesheet" href="css/home.css">
+    <link rel="stylesheet" href="css/home-story-archive.css">
     <link rel="stylesheet" href="css/leaves.css">
     <link rel="icon" href="./favicon.ico?v=2" type="image/x-icon">
     <script src="https://cdn.jsdelivr.net/npm/alasql@4/dist/alasql.min.js"></script>
@@ -81,7 +82,25 @@
             <div class="start-actions"><button type="button" class="button button-green start-button" id="start-game">INICIAR TURNO →</button><span id="start-mode-hint">O terminal SQL é sua principal ferramenta de investigação.</span></div>
         </main>
 
-        <footer class="start-footer"><span>S.Q.L. TERMINAL | BUILD 0.9.1</span><span>ACESSO RESTRITO</span></footer>
+        <footer class="start-footer"><span>S.Q.L. TERMINAL | BUILD 0.9.1</span><button type="button" id="open-installation-archive" class="start-footer-archive" aria-haspopup="dialog" aria-controls="installation-archive">ARQUIVOS DA INSTALAÇÃO</button><span>ACESSO RESTRITO</span></footer>
+    </div>
+    <div id="installation-archive" class="modal-backdrop installation-archive-backdrop" aria-hidden="true">
+        <section class="modal installation-archive" role="dialog" aria-modal="true" aria-labelledby="installation-archive-title" aria-describedby="installation-archive-text">
+            <header class="modal-header installation-archive-header">
+                <div><small>CASN · ARQUIVO DE SEGURANÇA INTERNA</small><h2 id="installation-archive-title">APRESENTAÇÃO DA INSTALAÇÃO</h2></div>
+                <button type="button" class="modal-close" data-installation-close aria-label="Fechar apresentação">×</button>
+            </header>
+            <div class="installation-archive-body">
+                <div class="installation-archive-meta"><span id="installation-archive-classification">CIRCULAÇÃO INTERNA</span><span id="installation-archive-page">FOLHA 01 / 07</span></div>
+                <div class="installation-archive-progress" role="progressbar" aria-label="Progresso da apresentação" aria-valuemin="1" aria-valuemax="7" aria-valuenow="1"><span id="installation-archive-progress"></span></div>
+                <article id="installation-archive-slide" class="installation-archive-slide" aria-live="polite"></article>
+            </div>
+            <footer class="modal-footer installation-archive-footer">
+                <button type="button" class="button button-quiet" id="installation-archive-previous">← ANTERIOR</button>
+                <button type="button" class="button button-green" id="installation-archive-next">PRÓXIMO →</button>
+                <button type="button" class="button button-quiet installation-archive-close" data-installation-close>FECHAR</button>
+            </footer>
+        </section>
     </div>
     <div id="home-help-modal" class="modal-backdrop" aria-hidden="true">
         <section class="modal home-help-modal" role="dialog" aria-modal="true" aria-labelledby="home-help-title">
@@ -218,7 +237,9 @@
     <script src="js/sounds.js"></script>
     <script src="js/ambient.js"></script>
     <script src="js/leaves.js"></script>
+    <script src="js/systems/run-reports.js"></script>
     <script src="js/home.js"></script>
+    <script src="js/home-story-archive.js"></script>
 </body>
 
 </html>

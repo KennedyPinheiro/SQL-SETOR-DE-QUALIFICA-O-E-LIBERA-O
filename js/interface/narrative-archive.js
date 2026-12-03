@@ -11,6 +11,7 @@
   const countLabel = document.getElementById("narrative-archive-count");
   const closeButtons = modal.querySelectorAll("[data-archive-close]");
   const categoryOrder = [
+    "Relatórios diários",
     "Relatórios internos",
     "Comunicados militares",
     "Registros de ocorrências",
@@ -100,6 +101,17 @@
       });
     });
 
+    (window.RunReports?.getAll() || []).forEach(report => {
+      found.push({
+        id: `relatorio-diario-${report.dayNumber}`,
+        category: "Relatórios diários",
+        title: `Relatório diário · Dia ${String(report.dayNumber).padStart(2, "0")}`,
+        origin: "Arquivo da partida atual · CASN",
+        dailyReport: report,
+        completedAt: report.completedAt
+      });
+    });
+
     return found.sort((a, b) =>
       categoryOrder.indexOf(a.category) - categoryOrder.indexOf(b.category)
     );
@@ -163,13 +175,37 @@
     const content = document.createElement("div");
     content.className = "narrative-archive-document-content";
     const paragraph = document.createElement("p");
-    paragraph.textContent = item.report
+    paragraph.textContent = item.dailyReport
+      ? formatDailyReport(item.dailyReport)
+      : item.report
       ? formatReport(item.report, item.completedAt)
       : item.content;
     content.appendChild(paragraph);
 
     details.append(summary, content);
     return details;
+  }
+
+  function formatDailyReport(report) {
+    const lines = [
+      `DIA: ${String(report.dayNumber).padStart(2, "0")}`,
+      `VISITANTES ANALISADOS: ${report.visitors || 0}`,
+      `ENTRADAS AUTORIZADAS: ${report.authorizedEntries || 0}`,
+      `IMPOSTORES IDENTIFICADOS: ${report.impostorsIdentified || 0}`,
+      `DECISÕES CORRETAS: ${report.correctDecisions || 0}`,
+      `DECISÕES INCORRETAS: ${report.incorrectDecisions || 0}`,
+      `TURNOS CONCLUÍDOS: ${report.turnsCompleted || 0}`,
+      "",
+      "OCORRÊNCIAS RELEVANTES:"
+    ];
+    const occurrences = [...(report.incidents || []), ...(report.occurrences || [])];
+    if (occurrences.length) occurrences.forEach((item, index) => lines.push(`${index + 1}. ${item}`));
+    else lines.push("Nenhuma ocorrência excepcional registrada.");
+    if (report.completedAt) {
+      const date = new Date(report.completedAt);
+      if (!Number.isNaN(date.getTime())) lines.push("", `ENCERRADO EM: ${new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(date)}`);
+    }
+    return lines.join("\n");
   }
 
   function render() {

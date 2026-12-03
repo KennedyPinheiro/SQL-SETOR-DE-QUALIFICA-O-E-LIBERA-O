@@ -152,6 +152,8 @@ function startGame() {
 
     startingGame = true;
 
+    if (selectedMode !== "practice") window.RunReports?.beginNewRun();
+
     if (startButton) {
         startButton.disabled = true;
     }

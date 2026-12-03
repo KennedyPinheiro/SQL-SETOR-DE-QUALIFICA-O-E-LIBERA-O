@@ -153,6 +153,8 @@
   function createDailyReport() {
     return {
       visitors: 0,
+      authorizedEntries: 0,
+      impostorsIdentified: 0,
       correctDecisions: 0,
       incorrectDecisions: 0,
       incidents: [],
@@ -211,6 +213,8 @@
 
     decisionRecordedThisTurn = true;
     dailyReport.visitors++;
+    if (outcome.authorized === true) dailyReport.authorizedEntries++;
+    if (outcome.correctlyIdentifiedImpostor === true) dailyReport.impostorsIdentified++;
     if (outcome.correct === true) dailyReport.correctDecisions++;
     else dailyReport.incorrectDecisions++;
 
@@ -288,6 +292,17 @@
     actionButton.textContent = "PROSSEGUIR";
     actionButton.disabled = false;
     renderDailyReport();
+    window.RunReports?.add({
+      dayNumber,
+      visitors: dailyReport.visitors,
+      authorizedEntries: dailyReport.authorizedEntries,
+      impostorsIdentified: dailyReport.impostorsIdentified,
+      correctDecisions: dailyReport.correctDecisions,
+      incorrectDecisions: dailyReport.incorrectDecisions,
+      incidents: [...dailyReport.incidents],
+      occurrences: [...dailyReport.occurrences],
+      turnsCompleted: turnsCompletedToday
+    });
     modal.classList.add("open");
     modal.setAttribute("aria-hidden", "false");
     actionButton.focus();
@@ -347,6 +362,8 @@
   }
 
   function startNewGame() {
+    // O módulo inicia também após reload; o arquivo persistido só é limpo
+    // nos pontos explícitos de início de uma nova partida.
     dayNumber = 1;
     turnLimit = drawTurnLimit();
     turnsCompletedToday = 0;
