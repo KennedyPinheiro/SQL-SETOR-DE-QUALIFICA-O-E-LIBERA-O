@@ -268,7 +268,7 @@ function triggerPriorityTimeout() {
 
         if (toast) toast.classList.remove("show");
 
-        if (window.NarrativeFlow) window.NarrativeFlow.afterDecision(nextTurn);
-        else nextTurn();
+        if (window.NarrativeFlow) window.NarrativeFlow.afterDecision(continueAfterTurn);
+        else continueAfterTurn();
     }, 2300);
 }

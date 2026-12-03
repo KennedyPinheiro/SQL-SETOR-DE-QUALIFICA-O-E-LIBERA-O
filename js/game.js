@@ -9,6 +9,8 @@
 
 function nextTurn({ skipEventRoll = false } = {}) {
   if (gameState.gameOver) return;
+  if (window.DayCycle?.isTransitioning()) return;
+  window.DayCycle?.onTurnStarted(gameState.turn);
 
   updateEventDuration();
 
@@ -141,6 +143,14 @@ function nextTurn({ skipEventRoll = false } = {}) {
   );
 }
 
+function continueAfterTurn() {
+  if (window.DayCycle) {
+    window.DayCycle.completeTurn(nextTurn);
+    return;
+  }
+  nextTurn();
+}
+
 
 /* ========================================
    SELEÇÃO DE DIFICULDADE
@@ -158,6 +168,7 @@ function selectMode(mode) {
 ======================================== */
 
 function startGame() {
+  window.DayCycle?.startNewGame();
   const config = getActiveModeConfig();
 
   if (typeof clearEventEffects === "function") clearEventEffects();

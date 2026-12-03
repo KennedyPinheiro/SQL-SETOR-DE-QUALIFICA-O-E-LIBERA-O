@@ -139,6 +139,7 @@ sql-game/
 │   ├── global.css
 │   ├── home.css
 │   ├── game.css
+│   ├── day-cycle.css
 │   ├── narrative-archive.css
 │   ├── narrative-transmission.css
 │   ├── practice.css
@@ -163,6 +164,7 @@ sql-game/
     │   ├── events.js
     │   ├── narrative.js
     │   ├── narrative-flow.js
+    │   ├── day-cycle.js
     │   └── timer.js
     └── interface/
         ├── visitor-ui.js
@@ -174,4 +176,4 @@ sql-game/
         └── narrative-transmission.js
 ```
 
-`index.html`, `game.html` e `practice.html` carregam as páginas ativas. `js/script.js` é um backup legado e não é carregado por essas páginas. `js/systems/narrative.js` mantém o progresso dos expedientes e os documentos desbloqueados; `narrative-flow.js` transforma situações da partida em comunicações e relatórios nos intervalos entre visitantes. `js/interface/narrative-archive.js` apresenta os documentos encontrados no arquivo do menu. Essas camadas usam uma chave própria do `localStorage` e permanecem separadas da investigação SQL e dos eventos aleatórios.
+`index.html`, `game.html` e `practice.html` carregam as páginas ativas. `js/script.js` é um backup legado e não é carregado por essas páginas. `js/systems/narrative.js` mantém o progresso dos expedientes e os documentos desbloqueados; `narrative-flow.js` transforma situações da partida em comunicações e relatórios nos intervalos entre visitantes. `day-cycle.js` controla o calendário temporário de cada partida e usa a interface de transmissões existente nas passagens de dia; esse estado não altera a persistência narrativa. `js/interface/narrative-archive.js` apresenta os documentos encontrados no arquivo do menu. As regras dos dias permanecem separadas da investigação SQL e dos eventos aleatórios.

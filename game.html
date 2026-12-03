@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="css/game.css">
     <link rel="stylesheet" href="css/narrative-archive.css">
     <link rel="stylesheet" href="css/narrative-transmission.css">
+    <link rel="stylesheet" href="css/day-cycle.css">
     <link rel="icon" href="./favicon.ico?v=2" type="image/x-icon">
     <script src="https://cdn.jsdelivr.net/npm/alasql@4/dist/alasql.min.js"></script>
 </head>
@@ -37,7 +38,7 @@
                 <span class="live-dot"></span>
                 <span id="operation-status">POSTO OPERACIONAL</span>
                 <span class="top-divider"></span>
-                <span id="hud-day">TURNO 01</span>
+                <span id="hud-day" aria-label="DIA 01">DIA 01</span>
             </div>
 
             <div class="hud">
@@ -405,6 +406,27 @@
         </section>
     </div>
 
+    <div id="day-transition-modal" class="modal-backdrop day-transition-backdrop" aria-hidden="true">
+        <section class="modal day-transition" role="dialog" aria-modal="true"
+            aria-labelledby="day-transition-title" aria-describedby="day-transition-message">
+            <header class="modal-header">
+                <div>
+                    <small>CASN · PASSAGEM DE SERVIÇO</small>
+                    <h2 id="day-transition-title">DIA 01 FINALIZADO</h2>
+                </div>
+                <span class="day-transition-mark" aria-hidden="true">S.Q.L.</span>
+            </header>
+            <div class="day-transition-body">
+                <p id="day-transition-message">Os registros do expediente foram encaminhados para a central de comando.</p>
+                <strong id="day-transition-next-day">PRÓXIMO EXPEDIENTE · DIA 02</strong>
+            </div>
+            <footer class="modal-footer day-transition-footer">
+                <span>CONTROLE DE TURNO · CASN</span>
+                <button type="button" id="day-transition-action" class="button button-green">RECEBER COMUNICADO</button>
+            </footer>
+        </section>
+    </div>
+
     <div id="narrative-transmission" class="modal-backdrop narrative-transmission-backdrop"
         aria-hidden="true">
         <section class="modal narrative-transmission" role="dialog" aria-modal="true"
@@ -506,6 +528,7 @@
     <!-- Progressão narrativa independente das mecânicas da partida -->
     <script src="js/systems/narrative.js"></script>
     <script src="js/systems/narrative-flow.js"></script>
+    <script src="js/systems/day-cycle.js"></script>
 
     <!-- Controle principal -->
     <script src="js/game.js"></script>

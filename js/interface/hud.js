@@ -14,8 +14,8 @@ function updateHUD() {
   const lives = document.getElementById("hud-lives");
 
   if (day) {
-    day.textContent =
-      `TURNO ${String(gameState.turn).padStart(2, "0")}`;
+    if (window.DayCycle) window.DayCycle.updateHeader();
+    else day.textContent = "DIA 01";
   }
 
   if (score) {
