@@ -33,38 +33,31 @@
     </header>
 
     <main class="training-main">
-        <section class="training-intro" aria-labelledby="training-title">
-            <div class="training-classification">C.I.O. · DOCUMENTAÇÃO DE INSTRUÇÃO</div>
-            <h1 id="training-title">CENTRO DE INSTRUÇÃO<br><em>OPERACIONAL</em></h1>
-            <p>Capacitação progressiva em SQL para consulta, análise e cruzamento de registros utilizados nas operações do CASN.</p>
-            <div class="training-notice"><span>MATERIAL DE INSTRUÇÃO</span><span>05 NÍVEIS · CONSULTA LIVRE</span></div>
-        </section>
-
-        <div class="training-layout">
-            <nav class="training-level-nav" aria-label="Níveis do programa de instrução">
-                <header class="training-section-heading"><div><small>PLANO DE CAPACITAÇÃO</small><h2>NÍVEIS</h2></div><span>05 MÓDULOS</span></header>
+        <nav class="training-level-nav" aria-label="Níveis do programa de instrução">
+            <header class="training-level-nav-header">
+                <small>CASN · C.I.O. / SQL</small>
+                <h1>ÍNDICE DE INSTRUÇÃO</h1>
+                <span><i aria-hidden="true"></i> ACESSO LIVRE · SEM AVALIAÇÃO</span>
+            </header>
+            <div class="training-level-nav-body">
                 <div id="training-level-tabs" class="training-level-tabs" role="tablist" aria-orientation="vertical"></div>
-                <p class="training-level-nav-note">Todos os níveis estão disponíveis para consulta. A sequência é recomendada, não bloqueada.</p>
-            </nav>
-            <section class="training-lesson-area" aria-label="Conteúdo da lição">
-                <div class="training-lesson-counter" id="training-lesson-counter" aria-live="polite"></div>
-                <div id="training-lesson-content"></div>
-                <nav class="training-lesson-navigation" aria-label="Navegação entre níveis">
-                    <button id="training-previous" class="button button-quiet" type="button" disabled>← NÍVEL ANTERIOR</button>
-                    <span id="training-navigation-count">01 / 05</span>
-                    <button id="training-next" class="button button-green" type="button">PRÓXIMO NÍVEL →</button>
-                </nav>
-            </section>
-            <aside class="training-progress" aria-labelledby="training-progress-title">
-                <div class="training-section-heading"><div><small>REGISTRO DO OPERADOR</small><h2 id="training-progress-title">PROGRESSO EDUCACIONAL</h2></div></div>
-                <div class="training-progress-stamp" aria-hidden="true">AGUARDANDO<br>AVALIAÇÃO</div>
-                <p>O registro de progresso será definido em uma etapa futura. Nenhuma conclusão é contabilizada nesta versão.</p>
-                <span class="training-progress-note">ACOMPANHAMENTO NÃO ATIVO</span>
-            </aside>
-        </div>
+                <div class="training-level-nav-note"><span class="training-level-nav-mark" aria-hidden="true">SIGA</span><span>Referência interna de consulta SQL · CASN</span></div>
+            </div>
+        </nav>
+        <section class="training-lesson-area" aria-label="Conteúdo da lição selecionada">
+            <div id="training-lesson-content"></div>
+        </section>
     </main>
 
-    <footer class="training-footer"><span>S.Q.L. TERMINAL · C.I.O.</span><span>ACESSO RESTRITO · DOCUMENTAÇÃO DE INSTRUÇÃO</span></footer>
+    <footer class="training-footer">
+        <div class="training-footer-current"><span class="training-footer-mark" aria-hidden="true">C.I.O.</span><span id="training-lesson-counter" aria-live="polite"></span></div>
+        <nav class="training-lesson-navigation" aria-label="Navegação entre níveis">
+            <button id="training-previous" class="button button-quiet" type="button" disabled><span aria-hidden="true">←</span> <span class="training-nav-word">ANTERIOR</span></button>
+            <span id="training-navigation-count">01 / 05</span>
+            <button id="training-next" class="button button-green" type="button"><span class="training-nav-word">PRÓXIMO</span> <span aria-hidden="true">→</span></button>
+        </nav>
+        <span class="training-footer-classification">CASN · REFERÊNCIA OPERACIONAL</span>
+    </footer>
     <div id="training-menu-modal" class="modal-backdrop" aria-hidden="true">
         <section class="modal training-menu-modal" role="dialog" aria-modal="true" aria-labelledby="training-menu-title">
             <header class="modal-header">

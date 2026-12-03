@@ -111,6 +111,9 @@
     tab.tabIndex = -1;
     tab.append(makeElement("span", "training-tab-number", String(index + 1).padStart(2, "0")));
     tab.append(makeElement("span", "training-tab-label", lesson.title));
+    const topic = lesson.subtitle.split("·").slice(1).join("·").trim();
+    tab.append(makeElement("span", "training-tab-summary", topic));
+    tab.append(makeElement("span", "training-tab-state", "DISPONÍVEL"));
     tab.addEventListener("click", () => selectLesson(index));
     tabList.append(tab);
     tabs.push(tab);

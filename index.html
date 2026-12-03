@@ -53,46 +53,46 @@
             <h1 id="home-headline">ESSE NÃO É<br><em>DOS NOSSOS.</em></h1>
             <p id="start-description" class="start-description">Investigue visitantes, cruze documentos com registros e decida quem pode entrar.</p>
             <div class="start-divider"></div>
-            <h2>SELECIONE UMA MODALIDADE</h2>
+            <h2>SELECIONE O MÓDULO DE OPERAÇÃO</h2>
             <div class="mode-options">
                 <a class="mode-card modality-card" href="training.html" data-hover-sound="hover">
-                    <span class="mode-tag">C.I.O. · DOCUMENTAÇÃO DE INSTRUÇÃO</span><strong>CENTRO DE INSTRUÇÃO</strong>
+                    <span class="modality-mark" aria-hidden="true">C.I.O.<small>01 / INSTRUÇÃO</small></span>
+                    <span class="mode-tag">CENTRO DE INSTRUÇÃO OPERACIONAL</span><strong>CENTRO DE INSTRUÇÃO</strong>
                     <small>Capacitação progressiva em SQL, dos fundamentos às consultas avançadas.</small>
                     <span class="modality-action">ACESSAR INSTRUÇÃO →</span>
                 </a>
                 <section class="service-modality" aria-labelledby="service-modality-title">
-                    <span class="mode-tag">PORTÃO NORTE · SERVIÇO OPERACIONAL</span>
-                    <h3 id="service-modality-title">CONTROLE DE ACESSO</h3>
-                    <p>Selecione o protocolo do expediente.</p>
+                    <div class="service-modality-heading">
+                        <span class="modality-mark service-modality-mark" aria-hidden="true">N-01<small>PORTÃO NORTE</small></span>
+                        <div><span class="mode-tag">SERVIÇO OPERACIONAL</span><h3 id="service-modality-title">CONTROLE DE ACESSO</h3></div>
+                    </div>
+                    <div class="service-step-heading"><span>01</span><strong>DIFICULDADE</strong><small>DEFINA O PROTOCOLO DO EXPEDIENTE</small></div>
+                    <section id="difficulty-selector" class="difficulty-selector" aria-labelledby="difficulty-heading">
+                        <h4 id="difficulty-heading">DIFICULDADE CLÁSSICA</h4>
+                        <div class="difficulty-options">
+                            <button type="button" class="difficulty-card" data-difficulty="facil" aria-pressed="false"><strong>FÁCIL</strong><span>♥ ♥ ♥ ♥ ♥</span><small>5 vidas · 5 consultas · meta 1</small></button>
+                            <button type="button" class="difficulty-card selected" data-difficulty="normal" aria-pressed="true"><strong>NORMAL</strong><span>♥ ♥ ♥</span><small>3 vidas · 4 consultas · meta 2</small></button>
+                            <button type="button" class="difficulty-card" data-difficulty="dificil" aria-pressed="false"><strong>DIFÍCIL</strong><span>♥</span><small>1 vida · 4 consultas · meta 3</small></button>
+                        </div>
+                    </section>
+                    <div class="service-step-heading service-protocol-heading"><span>02</span><strong>PROTOCOLO DE ACESSO</strong><small>ESCOLHA COMO INICIAR O SERVIÇO</small></div>
                     <div class="service-mode-options">
                         <button type="button" aria-pressed="true" class="mode-card service-mode-choice selected" data-mode="classico" data-hover-sound="hover" data-sound="select">
-                            <span class="mode-tag">PROTOCOLO DE ACESSO</span><strong>CLÁSSICO</strong>
-                            <small>Investigue visitantes com SQL, faça perguntas e decida se autoriza, nega ou encaminha.</small>
+                            <strong>CLÁSSICO</strong><small>Terminal SQL disponível · investigação completa</small>
                         </button>
                         <button type="button" aria-pressed="false" class="mode-card service-mode-choice" data-mode="falha" data-hover-sound="hover" data-sound="select">
-                            <span class="mode-tag">CONTINGÊNCIA</span><strong>FALHA DO SISTEMA</strong>
-                            <small>Terminal indisponível. Decida com inspeção, declaração e recursos do quartel.</small>
+                            <strong>FALHA DO SISTEMA</strong><small>Terminal bloqueado · recursos de contingência</small>
                         </button>
                     </div>
+                    <div class="start-actions service-start-actions"><button type="button" class="button button-green start-button" id="start-game">INICIAR TURNO →</button><span id="start-mode-hint">O terminal SQL é sua principal ferramenta de investigação.</span></div>
                 </section>
                 <a class="mode-card modality-card" href="practice.html" data-hover-sound="hover">
-                    <span class="mode-tag">L.A.D. · ANÁLISE E CONSULTA DE DADOS</span><strong>LABORATÓRIO DE ANÁLISE</strong>
+                    <span class="modality-mark" aria-hidden="true">L.A.D.<small>03 / ANÁLISE</small></span>
+                    <span class="mode-tag">LABORATÓRIO DE ANÁLISE DE DADOS</span><strong>LABORATÓRIO DE ANÁLISE</strong>
                     <small>Ambiente experimental para explorar tabelas e testar consultas SQL livremente.</small>
                     <span class="modality-action">ACESSAR LABORATÓRIO →</span>
                 </a>
             </div>
-            <button type="button" id="difficulty-trigger" class="difficulty-trigger" data-hover-sound="hover" aria-expanded="false" aria-controls="difficulty-selector" hidden>
-                <span id="difficulty-trigger-label">DIFICULDADE: NORMAL</span><span class="difficulty-trigger-chevron" aria-hidden="true">▾</span>
-            </button>
-            <section id="difficulty-selector" class="difficulty-selector" aria-labelledby="difficulty-heading" hidden>
-                <h3 id="difficulty-heading">DIFICULDADE CLÁSSICA</h3>
-                <div class="difficulty-options">
-                    <button type="button" class="difficulty-card" data-difficulty="facil" aria-pressed="false"><strong>FÁCIL</strong><span>♥ ♥ ♥ ♥ ♥</span><small>5 vidas · 5 consultas · meta 1</small></button>
-                    <button type="button" class="difficulty-card selected" data-difficulty="normal" aria-pressed="true"><strong>NORMAL</strong><span>♥ ♥ ♥</span><small>3 vidas · 4 consultas · meta 2</small></button>
-                    <button type="button" class="difficulty-card" data-difficulty="dificil" aria-pressed="false"><strong>DIFÍCIL</strong><span>♥</span><small>1 vida · 4 consultas · meta 3</small></button>
-                </div>
-            </section>
-            <div class="start-actions"><button type="button" class="button button-green start-button" id="start-game">INICIAR TURNO →</button><span id="start-mode-hint">O terminal SQL é sua principal ferramenta de investigação.</span></div>
         </main>
 
         <footer class="start-footer"><button type="button" id="open-installation-archive" class="start-footer-archive" aria-haspopup="dialog" aria-controls="installation-archive">▤&nbsp; ARQUIVOS DA INSTALAÇÃO</button><span>ACESSO RESTRITO</span></footer>
