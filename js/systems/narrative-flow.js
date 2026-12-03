@@ -39,6 +39,30 @@
     }
   };
 
+  const failureModeBriefings = {
+    "dia-01": {
+      sender: "Major Augusto Vasconcelos",
+      rank: "Major",
+      sector: "Supervisão de Segurança Interna · CASN",
+      channel: "RÁDIO INTERNO · PROCEDIMENTO DE CONTINGÊNCIA",
+      text: "Sentinela, este é o Major Augusto Vasconcelos. O terminal de consultas está indisponível neste modo; não tente executar SQL. Confira o documento apresentado, a identificação visual e as informações operacionais disponíveis. Se não puder confirmar uma autorização, encaminhe o caso conforme o protocolo de contingência e registre o que observou."
+    },
+    "dia-02": {
+      sender: "Major Augusto Vasconcelos",
+      rank: "Major",
+      sector: "Supervisão de Segurança Interna · CASN",
+      channel: "RÁDIO INTERNO · PROCEDIMENTO DE CONTINGÊNCIA",
+      text: "Bom dia. O terminal de consultas permanece indisponível neste modo. Use os documentos, a conferência visual e o interfone quando disponíveis. Encaminhe divergências que não possam ser confirmadas por esses meios; não tente executar consultas SQL nem trate a indisponibilidade como prova sobre o solicitante."
+    },
+    "dia-03": {
+      sender: "Major Augusto Vasconcelos",
+      rank: "Major",
+      sector: "Supervisão de Segurança Interna · CASN",
+      channel: "RÁDIO INTERNO · PROCEDIMENTO DE CONTINGÊNCIA",
+      text: "O terminal continua fora de serviço. Mantenha o atendimento com os recursos disponíveis, anote horário e origem dos documentos consultados e encaminhe os casos sem confirmação suficiente. A indisponibilidade não substitui a avaliação do solicitante."
+    }
+  };
+
   const endingReports = {
     "dia-01": "Expediente de integração encerrado. Os procedimentos foram apresentados e os atendimentos, registrados. Não há ocorrência nova que altere o protocolo. Mantenha no relatório o horário, a fonte consultada e a decisão tomada.",
     "dia-02": "Expediente encerrado. A divergência entre a autorização e a lista foi explicada por uma atualização tardia. A ocorrência está esclarecida; a revisão das listas continua. Não estenda esta conclusão a outros registros sem compará-los.",
@@ -50,6 +74,15 @@
 
   function manager() {
     return window.NarrativeManager || null;
+  }
+
+  function isFailureMode() {
+    return typeof gameState !== "undefined" && gameState.gameMode === "falha";
+  }
+
+  function briefingFor(expeditionId) {
+    const briefings = isFailureMode() ? failureModeBriefings : expeditionBriefings;
+    return briefings[expeditionId] || expeditionBriefings[expeditionId] || null;
   }
 
   function currentExpeditionId() {
@@ -121,14 +154,14 @@
   function presentCurrentExpedition() {
     const expeditionId = currentExpeditionId();
     if (!expeditionId) {
-      const openingBriefing = expeditionBriefings["dia-01"];
+      const openingBriefing = briefingFor("dia-01");
       if (briefingsShownThisRun.has("dia-01")) return;
       briefingsShownThisRun.add("dia-01");
       showSequence([openingBriefing]);
       return;
     }
 
-    const briefing = expeditionBriefings[expeditionId];
+    const briefing = briefingFor(expeditionId);
     unlockDocument("ordem-sql");
 
     const stats = readStats(expeditionId);
@@ -191,16 +224,6 @@
 
     const pending = stats.pendingMessages;
 
-    if (!outcome.correct) {
-      signalOnce(`narrative-error:${expeditionId}`, {
-        sender: "Major Augusto Vasconcelos",
-        rank: "Major",
-        sector: "Supervisão de Segurança Interna · CASN",
-        channel: "RÁDIO INTERNO · CANAL DE SEGURANÇA",
-        text: "A decisão foi registrada. No próximo atendimento, separe o dado confirmado da hipótese e indique quais fontes consultou. Corrija o procedimento com base no que encontrou."
-      }, pending);
-    }
-
     if (outcome.correctlyIdentifiedImpostor) {
       signalOnce(`narrative-impostor:${expeditionId}`, {
         sender: "Major Augusto Vasconcelos",
@@ -211,7 +234,7 @@
       }, pending);
     }
 
-    if (stats.systemFailureObserved) {
+    if (stats.systemFailureObserved && !isFailureMode()) {
       signalOnce(`narrative-system-failure:${expeditionId}`, {
         sender: "Major Augusto Vasconcelos",
         rank: "Major",
@@ -229,7 +252,9 @@
         rank: "Major",
         sector: "Supervisão de Segurança Interna · CASN",
         channel: "RÁDIO INTERNO · CANAL DE SEGURANÇA",
-        text: "A consulta encontrou um responsável que não consta no cadastro. Registre a divergência e encaminhe para Pessoal. O resultado não identifica quem emitiu a autorização."
+        text: isFailureMode()
+          ? "As informações disponíveis indicam um responsável que não consta no cadastro. Registre a divergência e encaminhe para Pessoal. O dado não identifica quem emitiu a autorização."
+          : "A consulta encontrou um responsável que não consta no cadastro. Registre a divergência e encaminhe para Pessoal. O resultado não identifica quem emitiu a autorização."
       }, pending);
     }
 
@@ -243,24 +268,6 @@
         channel: "RÁDIO INTERNO · CANAL DE SEGURANÇA",
         text: "Este atendimento entrou na revisão de divergências de autorização. Preserve a distinção entre o caso do solicitante e a origem do dado. Pessoal ainda precisa confirmar a versão operacional."
       }, pending);
-    }
-
-    if (stats.decisions === 1 && pending.length === 0) {
-      const checkpointText = {
-        "dia-01": "Bom registro. A decisão e as fontes consultadas ficaram documentadas. Mantenha esse padrão nos próximos atendimentos.",
-        "dia-02": "Nenhuma divergência foi confirmada neste atendimento. Continue registrando fonte e horário; as listas podem atualizar em momentos diferentes.",
-        "dia-03": "A inspeção técnica ainda não concluiu. Atenda os próximos solicitantes normalmente e mantenha esta ocorrência separada das decisões do portão."
-      }[expeditionId];
-
-      if (checkpointText) {
-        signalOnce(`narrative-checkpoint:${expeditionId}`, {
-          sender: "Major Augusto Vasconcelos",
-          rank: "Major",
-          sector: "Supervisão de Segurança Interna · CASN",
-          channel: "RÁDIO INTERNO · CANAL DE SEGURANÇA",
-          text: checkpointText
-        }, pending);
-      }
     }
 
     saveStats(expeditionId, stats);
@@ -321,7 +328,7 @@
 
   function showNextBriefing(continueGame) {
     const nextExpeditionId = currentExpeditionId();
-    const briefing = expeditionBriefings[nextExpeditionId];
+    const briefing = briefingFor(nextExpeditionId);
     if (briefing && !briefingsShownThisRun.has(nextExpeditionId)) {
       briefingsShownThisRun.add(nextExpeditionId);
       showSequence([briefing], continueGame);

@@ -411,18 +411,28 @@
             aria-labelledby="day-transition-title" aria-describedby="day-transition-message">
             <header class="modal-header">
                 <div>
-                    <small>CASN · PASSAGEM DE SERVIÇO</small>
-                    <h2 id="day-transition-title">DIA 01 FINALIZADO</h2>
+                    <small>CASN · RELATÓRIO OPERACIONAL</small>
+                    <h2 id="day-transition-title">DIA 01 — ENCERRADO</h2>
                 </div>
                 <span class="day-transition-mark" aria-hidden="true">S.Q.L.</span>
             </header>
             <div class="day-transition-body">
-                <p id="day-transition-message">Os registros do expediente foram encaminhados para a central de comando.</p>
-                <strong id="day-transition-next-day">PRÓXIMO EXPEDIENTE · DIA 02</strong>
+                <p id="day-transition-message">Resumo do expediente concluído.</p>
+                <div class="day-report-grid" aria-label="Resumo do dia">
+                    <div><small>VISITANTES ATENDIDOS</small><strong id="day-report-visitors">0</strong></div>
+                    <div><small>DECISÕES CORRETAS</small><strong id="day-report-correct">0</strong></div>
+                    <div><small>DECISÕES INCORRETAS</small><strong id="day-report-incorrect">0</strong></div>
+                    <div><small>INCIDENTES</small><strong id="day-report-incidents">0</strong></div>
+                </div>
+                <section class="day-report-occurrences" aria-labelledby="day-transition-next-day">
+                    <h3 id="day-transition-next-day">OCORRÊNCIAS RELEVANTES</h3>
+                    <ul id="day-report-occurrences"><li>Nenhuma ocorrência excepcional registrada.</li></ul>
+                </section>
+                <p id="day-report-summary" class="day-report-summary">Procedimentos registrados.</p>
             </div>
             <footer class="modal-footer day-transition-footer">
-                <span>CONTROLE DE TURNO · CASN</span>
-                <button type="button" id="day-transition-action" class="button button-green">RECEBER COMUNICADO</button>
+                <span>ENCERRAMENTO DE EXPEDIENTE · CASN</span>
+                <button type="button" id="day-transition-action" class="button button-green">PROSSEGUIR</button>
             </footer>
         </section>
     </div>

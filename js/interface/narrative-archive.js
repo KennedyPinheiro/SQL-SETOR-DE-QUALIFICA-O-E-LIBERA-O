@@ -39,7 +39,7 @@
       category: "Registros de ocorrências",
       title: "Divergência de responsável em autorização",
       origin: "Encaminhamento para Pessoal · CASN",
-      content: "Uma consulta identificou um responsável de autorização que não consta no cadastro militar disponível. A divergência foi encaminhada para confirmação. O resultado não identifica quem emitiu o registro nem determina a intenção do solicitante."
+      content: "A revisão identificou um responsável de autorização que não consta no cadastro militar disponível. A divergência foi encaminhada para confirmação. O registro não identifica quem emitiu a autorização nem determina a intenção do solicitante."
     },
     {
       id: "registro-atualizacao-listas",

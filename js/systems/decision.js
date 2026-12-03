@@ -209,6 +209,7 @@
 
     updateHUD();
     window.NarrativeFlow?.recordDecision(narrativeOutcome);
+    window.DayCycle?.recordDecision(narrativeOutcome);
 
     /* ========================================
       ANIMAÇÕES

@@ -227,13 +227,15 @@ function triggerPriorityTimeout() {
 
     gameState.lives--;
     gameState.turn++;
-    window.NarrativeFlow?.recordDecision({
+    const timeoutOutcome = {
         correct: false,
         correctlyIdentifiedImpostor: false,
         timedOut: true,
         evidence: [...gameState.discoveredEvidence],
         investigationCase: gameState.investigationCase
-    });
+    };
+    window.NarrativeFlow?.recordDecision(timeoutOutcome);
+    window.DayCycle?.recordDecision(timeoutOutcome);
 
     const approveButton = document.getElementById("btn-approve");
     const denyButton = document.getElementById("btn-deny");
