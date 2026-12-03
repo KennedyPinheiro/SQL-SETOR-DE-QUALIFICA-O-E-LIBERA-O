@@ -46,6 +46,7 @@
   };
 
   let activeStoryVisitorCase = null;
+  const briefingsShownThisRun = new Set();
 
   function manager() {
     return window.NarrativeManager || null;
@@ -97,10 +98,6 @@
     pendingMessages.push(message);
   }
 
-  function briefingKey(expeditionId) {
-    return `narrative-briefing:${expeditionId}`;
-  }
-
   function showSequence(messages, onClose) {
     const validMessages = messages.filter(Boolean);
     if (!validMessages.length || !window.NarrativeTransmission) {
@@ -117,13 +114,21 @@
   }
 
   function onGameRestarted() {
+    briefingsShownThisRun.clear();
     presentCurrentExpedition();
   }
 
   function presentCurrentExpedition() {
     const expeditionId = currentExpeditionId();
+    if (!expeditionId) {
+      const openingBriefing = expeditionBriefings["dia-01"];
+      if (briefingsShownThisRun.has("dia-01")) return;
+      briefingsShownThisRun.add("dia-01");
+      showSequence([openingBriefing]);
+      return;
+    }
+
     const briefing = expeditionBriefings[expeditionId];
-    if (!expeditionId) return;
     unlockDocument("ordem-sql");
 
     const stats = readStats(expeditionId);
@@ -135,8 +140,8 @@
       return;
     }
 
-    if (!briefing || wasSignaled(briefingKey(expeditionId))) return;
-    manager()?.setFlag(briefingKey(expeditionId), true);
+    if (!briefing || briefingsShownThisRun.has(expeditionId)) return;
+    briefingsShownThisRun.add(expeditionId);
     showSequence([briefing]);
   }
 
@@ -317,8 +322,8 @@
   function showNextBriefing(continueGame) {
     const nextExpeditionId = currentExpeditionId();
     const briefing = expeditionBriefings[nextExpeditionId];
-    if (briefing && !wasSignaled(briefingKey(nextExpeditionId))) {
-      manager()?.setFlag(briefingKey(nextExpeditionId), true);
+    if (briefing && !briefingsShownThisRun.has(nextExpeditionId)) {
+      briefingsShownThisRun.add(nextExpeditionId);
       showSequence([briefing], continueGame);
       return;
     }
