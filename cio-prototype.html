@@ -38,18 +38,18 @@
       <section class="cio-panel cio-explorer-panel" aria-labelledby="cio-explorer-title">
         <div class="cio-panel-heading"><div><small>BASE LOCAL · SOMENTE C.I.O.</small><h2 id="cio-explorer-title">EXPLORADOR</h2></div><span id="cio-table-count">03 TABELAS</span></div>
         <div id="cio-tables" class="cio-tables"></div>
-        <p class="cio-sidebar-note">Dados fictícios de instrução. Cada missão mantém sua própria instância e é reiniciada ao recarregar a página.</p>
+        <p class="cio-sidebar-note">Dados fictícios de instrução. O botão reinicia somente a missão ativa; recarregar a página reinicia todas as missões.</p>
       </section>
-      <button type="button" id="cio-reset" class="cio-reset-button">↺ REINICIALIZAR AMBIENTE</button>
+      <button type="button" id="cio-reset" class="cio-reset-button">↺ REINICIAR MISSÃO CIO-A</button>
     </aside>
 
     <section class="cio-main" aria-label="Terminal e avaliação da missão">
       <section class="cio-panel cio-terminal-panel">
         <div class="cio-panel-heading"><div><small>CONSOLE DE INSTRUÇÃO</small><h2>TERMINAL SQL</h2></div><span>ALASQL · BANCO ISOLADO</span></div>
-        <div class="cio-editor-toolbar"><span>INSTRUÇÃO ÚNICA · ATÉ 40 REGISTROS DE SAÍDA</span><span>CTRL + ENTER PARA EXECUTAR</span></div>
+        <div class="cio-editor-toolbar"><span>INSTRUÇÃO ÚNICA · EXIBIÇÃO LIMITADA A 40 REGISTROS</span><span>CTRL + ENTER PARA EXECUTAR</span></div>
         <label class="cio-sr-only" for="cio-query">Instrução SQL para a missão selecionada</label>
         <textarea id="cio-query" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="cio-query-help"></textarea>
-        <div class="cio-editor-footer"><small id="cio-query-help">Comandos aceitos: SELECT, INSERT, UPDATE e DELETE. DDL e comandos administrativos bloqueados.</small><button type="button" id="cio-run">▶ EXECUTAR</button></div>
+        <div class="cio-editor-footer"><small id="cio-query-help">Comandos aceitos: SELECT e a alteração autorizada pela missão. DDL, INSERT, DELETE e comandos administrativos bloqueados.</small><button type="button" id="cio-run">▶ EXECUTAR</button></div>
       </section>
 
       <section class="cio-panel cio-output-panel" aria-live="polite">
@@ -65,6 +65,7 @@
     </section>
   </main>
 
+  <script src="js/cio/training-missions.js"></script>
   <script src="js/cio/training-database.js"></script>
   <script src="js/cio/training-evaluator.js"></script>
   <script src="js/cio/prototype.js"></script>

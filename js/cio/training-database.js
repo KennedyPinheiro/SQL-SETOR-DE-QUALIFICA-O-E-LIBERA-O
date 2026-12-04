@@ -1,100 +1,101 @@
-/* Banco e dados efêmeros do protótipo C.I.O.; não usa o banco global do jogo/L.A.D. */
+/* Banco efêmero de cada missão do C.I.O., construído a partir da configuração declarativa. */
 (() => {
-  const schemas = Object.freeze({
-    pessoal: Object.freeze({
-      columns: Object.freeze(["matricula", "nome", "setor", "situacao", "alojamento"]),
-      description: "Efetivo cadastrado no SIGA"
-    }),
-    autorizacoes: Object.freeze({
-      columns: Object.freeze(["id_autorizacao", "matricula", "setor_autorizado", "validade", "situacao"]),
-      description: "Permissões de acesso vigentes"
-    }),
-    acessos: Object.freeze({
-      columns: Object.freeze(["id_registro", "matricula", "portao", "decisao", "data"]),
-      description: "Registros recentes do Portão Norte"
-    })
-  });
-
-  const seeds = Object.freeze({
-    pessoal: Object.freeze([
-      Object.freeze(["M-101", "Helena Duarte", "Logística", "Ativo", "201"]),
-      Object.freeze(["M-102", "Caio Mendes", "Manutenção", "Ativo", "302"]),
-      Object.freeze(["M-103", "Joana Reis", "Suprimentos", "Ativo", "203"]),
-      Object.freeze(["M-104", "Diego Costa", "Logística", "Afastado", "104"]),
-      Object.freeze(["M-105", "Samira Nunes", "Segurança", "Ativo", "303"])
-    ]),
-    autorizacoes: Object.freeze([
-      Object.freeze(["AU-701", "M-101", "Logística", "2026-12-31", "Válida"]),
-      Object.freeze(["AU-702", "M-102", "Manutenção", "2026-12-31", "Válida"]),
-      Object.freeze(["AU-703", "M-103", "Suprimentos", "2026-11-30", "Expirada"]),
-      Object.freeze(["AU-704", "M-105", "Segurança", "2026-12-31", "Válida"])
-    ]),
-    acessos: Object.freeze([
-      Object.freeze(["AC-001", "M-101", "Norte", "Autorizado", "2026-11-20"]),
-      Object.freeze(["AC-002", "M-102", "Norte", "Pendente", "2026-11-20"]),
-      Object.freeze(["AC-003", "M-103", "Norte", "Encaminhado", "2026-11-21"]),
-      Object.freeze(["AC-004", "M-104", "Norte", "Pendente", "2026-11-21"]),
-      Object.freeze(["AC-005", "M-105", "Leste", "Autorizado", "2026-11-22"])
-    ])
-  });
-
-  const missionIds = ["consulta", "alteracao"];
+  const missions = window.CIOTrainingMissions;
   const databases = new Map();
+  const baselines = new Map();
+  const integrityViolations = new Set();
   const tableLimit = 40;
 
-  function createDatabase(missionId) {
-    const database = new window.alasql.Database(`sql_cio_prototype_${missionId}`);
-    databases.set(missionId, database);
-    return database;
+  function missionConfig(missionId) {
+    const mission = missions[missionId];
+    if (!mission) throw new Error("Missão de treinamento inválida.");
+    return mission;
   }
 
   function databaseFor(missionId) {
-    if (!missionIds.includes(missionId)) throw new Error("Missão de treinamento inválida.");
-    return databases.get(missionId) || createDatabase(missionId);
+    missionConfig(missionId);
+    if (!databases.has(missionId)) {
+      databases.set(missionId, new window.alasql.Database(missions[missionId].databaseName));
+    }
+    return databases.get(missionId);
+  }
+
+  function getSnapshot(missionId, tableName) {
+    const mission = missionConfig(missionId);
+    if (!Object.hasOwn(mission.schema, tableName)) throw new Error("Tabela de treinamento inválida.");
+    return databaseFor(missionId).exec(`SELECT * FROM [${tableName}]`).map(row => ({ ...row }));
+  }
+
+  function takeSnapshot(missionId) {
+    const mission = missionConfig(missionId);
+    return Object.fromEntries(Object.keys(mission.schema).map(name => [name, getSnapshot(missionId, name)]));
   }
 
   function resetMission(missionId) {
+    const mission = missionConfig(missionId);
     const database = databaseFor(missionId);
     Object.keys(database.tables || {}).forEach(tableName => {
-      if (/^[a-z_][a-z0-9_]*$/i.test(tableName)) {
-        database.exec(`DROP TABLE IF EXISTS [${tableName}]`);
-      }
+      if (Object.hasOwn(mission.schema, tableName)) database.exec(`DROP TABLE IF EXISTS [${tableName}]`);
     });
-
-    database.exec("CREATE TABLE pessoal (matricula STRING, nome STRING, setor STRING, situacao STRING, alojamento STRING)");
-    database.exec("CREATE TABLE autorizacoes (id_autorizacao STRING, matricula STRING, setor_autorizado STRING, validade STRING, situacao STRING)");
-    database.exec("CREATE TABLE acessos (id_registro STRING, matricula STRING, portao STRING, decisao STRING, data STRING)");
-
-    Object.entries(seeds).forEach(([tableName, rows]) => {
-      const placeholders = rows[0].map(() => "?").join(", ");
-      rows.forEach(row => database.exec(`INSERT INTO ${tableName} VALUES (${placeholders})`, [...row]));
+    Object.entries(mission.schema).forEach(([tableName, schema]) => {
+      const columns = schema.columns.map(column => `[${column}] STRING`).join(", ");
+      database.exec(`CREATE TABLE [${tableName}] (${columns})`);
+      const placeholders = schema.columns.map(() => "?").join(", ");
+      mission.seed[tableName].forEach(row => database.exec(`INSERT INTO [${tableName}] VALUES (${placeholders})`, [...row]));
     });
+    baselines.set(missionId, takeSnapshot(missionId));
+    integrityViolations.delete(missionId);
     return database;
   }
 
   function resetAll() {
-    missionIds.forEach(resetMission);
+    Object.keys(missions).forEach(resetMission);
   }
 
   function getTableMetadata(missionId) {
+    const mission = missionConfig(missionId);
     const database = databaseFor(missionId);
-    return Object.entries(schemas).map(([name, schema]) => ({
+    return Object.entries(mission.schema).map(([name, schema]) => ({
       name,
       columns: [...schema.columns],
       description: schema.description,
       rows: database.tables[name]?.data?.length ?? 0,
-      sample: database.exec(`SELECT * FROM ${name} LIMIT 3`).map(row => ({ ...row }))
+      sample: getSnapshot(missionId, name).slice(0, 3)
     }));
   }
 
-  function getSnapshot(missionId, tableName) {
-    const database = databaseFor(missionId);
-    if (!Object.hasOwn(schemas, tableName)) throw new Error("Tabela de treinamento inválida.");
-    return database.exec(`SELECT * FROM ${tableName}`).map(row => ({ ...row }));
+  function getInitialSnapshot(missionId) {
+    if (!baselines.has(missionId)) resetMission(missionId);
+    return structuredClone(baselines.get(missionId));
   }
 
-  function getDatabase(missionId) {
-    return databaseFor(missionId);
+  function getCurrentSnapshot(missionId) {
+    return takeSnapshot(missionId);
+  }
+
+  function stateMatches(snapshot, expected, mission) {
+    return Object.keys(mission.schema).every(tableName => {
+      const columns = mission.schema[tableName].columns;
+      const encode = row => JSON.stringify(columns.map(column => [typeof row[column], row[column]]));
+      const counts = rows => rows.reduce((map, row) => map.set(encode(row), (map.get(encode(row)) || 0) + 1), new Map());
+      const left = counts(snapshot[tableName] || []);
+      const right = counts(expected[tableName] || []);
+      return left.size === right.size && [...left].every(([key, count]) => right.get(key) === count);
+    });
+  }
+
+  function inspectIntegrity(missionId, snapshot) {
+    const mission = missionConfig(missionId);
+    const baseline = getInitialSnapshot(missionId);
+    let permittedState = baseline;
+    if (mission.evaluation.type === "state-change") {
+      permittedState = structuredClone(baseline);
+      const criteria = mission.evaluation;
+      const target = permittedState[criteria.targetTable].find(row => row[criteria.targetKey.column] === criteria.targetKey.value);
+      if (target) target[criteria.targetColumn] = criteria.to;
+    }
+    if (!stateMatches(snapshot, baseline, mission) && !stateMatches(snapshot, permittedState, mission)) integrityViolations.add(missionId);
+    return integrityViolations.has(missionId);
   }
 
   function getTableLimit() {
@@ -104,10 +105,12 @@
   resetAll();
 
   window.CIOPrototypeDatabase = Object.freeze({
-    schemas,
-    missionIds: Object.freeze([...missionIds]),
-    getDatabase,
+    missions,
+    getDatabase: databaseFor,
     getSnapshot,
+    getInitialSnapshot,
+    getCurrentSnapshot,
+    inspectIntegrity,
     getTableLimit,
     getTableMetadata,
     resetAll,

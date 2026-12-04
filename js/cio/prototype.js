@@ -20,10 +20,6 @@
     evaluationMessage: document.getElementById("cio-evaluation-message")
   };
 
-  const templates = Object.freeze({
-    consulta: "SELECT matricula, nome, setor\nFROM pessoal\nWHERE setor = 'Logística' AND situacao = 'Ativo';",
-    alteracao: "UPDATE acessos\nSET decisao = 'Negado'\nWHERE id_registro = 'AC-004';"
-  });
   const labels = Object.freeze({
     complete: ["MISSÃO CONCLUÍDA", "✓"],
     incorrect: ["RESULTADO INCORRETO", "×"],
@@ -78,13 +74,12 @@
     if (!evaluator.missions[missionId]) return;
     activeMission = missionId;
     const mission = evaluator.missions[missionId];
-    elements.missionCode.textContent = missionId === "consulta" ? "CIO-A" : "CIO-B";
+    elements.missionCode.textContent = mission.code;
     elements.missionTitle.textContent = mission.title.split("·").slice(1).join("·").trim();
     elements.missionDescription.textContent = mission.description;
-    elements.missionObjective.textContent = missionId === "consulta"
-      ? "Entregar matrícula, nome e setor do efetivo ativo da Logística."
-      : "AC-004 deve ficar como Negado; os outros campos e registros devem permanecer iguais.";
-    elements.query.value = templates[missionId];
+    elements.missionObjective.textContent = mission.objective;
+    elements.reset.textContent = `↺ REINICIAR MISSÃO ${mission.code}`;
+    elements.query.value = mission.starterSql;
     elements.missionButtons.forEach(button => {
       const selected = button.dataset.mission === missionId;
       button.classList.toggle("is-active", selected);
@@ -162,15 +157,15 @@
     }
 
     const db = database.getDatabase(activeMission);
-    const before = Object.fromEntries(Object.keys(database.schemas).map(name => [name, database.getSnapshot(activeMission, name)]));
+    const before = database.getCurrentSnapshot(activeMission);
     try {
-      let sql = elements.query.value.trim().replace(/;+\s*$/, "");
-      if (validated.kind === "SELECT" && validated.implicitLimit) sql += ` LIMIT ${database.getTableLimit()}`;
       elements.run.disabled = true;
       elements.runStatus.textContent = "EXECUTANDO";
-      const result = db.exec(sql);
-      const after = Object.fromEntries(Object.keys(database.schemas).map(name => [name, database.getSnapshot(activeMission, name)]));
-      const assessment = evaluator.evaluate(activeMission, validated, result, before, after);
+      database.inspectIntegrity(activeMission, before);
+      const result = db.exec(validated.sql);
+      const after = database.getCurrentSnapshot(activeMission);
+      const integrityViolation = database.inspectIntegrity(activeMission, after);
+      const assessment = evaluator.evaluate(activeMission, validated, result, { initial: database.getInitialSnapshot(activeMission), before, after, integrityViolation });
       if (sequence !== executionSequence) return;
       elements.runStatus.textContent = `${validated.kind} · CONCLUÍDO`;
       elements.outputMeta.textContent = Array.isArray(result) ? `${result.length} registro(s) retornado(s).` : "Instrução aceita pelo banco de treinamento.";
@@ -193,11 +188,11 @@
   }
 
   function reset() {
-    database.resetAll();
+    database.resetMission(activeMission);
     executionSequence += 1;
     setMission(activeMission);
-    elements.runStatus.textContent = "AMBIENTE REINICIALIZADO";
-    elements.outputMeta.textContent = "As bases locais das duas missões foram restauradas.";
+    elements.runStatus.textContent = "MISSÃO REINICIALIZADA";
+    elements.outputMeta.textContent = `Os dados da missão ${evaluator.missions[activeMission].code} foram restaurados.`;
   }
 
   elements.missionButtons.forEach(button => button.addEventListener("click", () => setMission(button.dataset.mission)));
