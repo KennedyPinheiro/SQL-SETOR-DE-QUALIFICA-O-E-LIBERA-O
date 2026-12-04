@@ -61,31 +61,12 @@
                     <small>Capacitação progressiva em SQL, dos fundamentos às consultas avançadas.</small>
                     <span class="modality-action">ACESSAR INSTRUÇÃO →</span>
                 </a>
-                <section class="service-modality" aria-labelledby="service-modality-title">
-                    <div class="service-modality-heading">
-                        <span class="modality-mark service-modality-mark" aria-hidden="true">N-01<small>PORTÃO NORTE</small></span>
-                        <div><span class="mode-tag">SERVIÇO OPERACIONAL</span><h3 id="service-modality-title">CONTROLE DE ACESSO</h3></div>
-                    </div>
-                    <div class="service-step-heading"><span>01</span><strong>DIFICULDADE</strong><small>DEFINA O PROTOCOLO DO EXPEDIENTE</small></div>
-                    <section id="difficulty-selector" class="difficulty-selector" aria-labelledby="difficulty-heading">
-                        <h4 id="difficulty-heading">DIFICULDADE CLÁSSICA</h4>
-                        <div class="difficulty-options">
-                            <button type="button" class="difficulty-card" data-difficulty="facil" aria-pressed="false"><strong>FÁCIL</strong><span>♥ ♥ ♥ ♥ ♥</span><small>5 vidas · 5 consultas · meta 1</small></button>
-                            <button type="button" class="difficulty-card selected" data-difficulty="normal" aria-pressed="true"><strong>NORMAL</strong><span>♥ ♥ ♥</span><small>3 vidas · 4 consultas · meta 2</small></button>
-                            <button type="button" class="difficulty-card" data-difficulty="dificil" aria-pressed="false"><strong>DIFÍCIL</strong><span>♥</span><small>1 vida · 4 consultas · meta 3</small></button>
-                        </div>
-                    </section>
-                    <div class="service-step-heading service-protocol-heading"><span>02</span><strong>PROTOCOLO DE ACESSO</strong><small>ESCOLHA COMO INICIAR O SERVIÇO</small></div>
-                    <div class="service-mode-options">
-                        <button type="button" aria-pressed="true" class="mode-card service-mode-choice selected" data-mode="classico" data-hover-sound="hover" data-sound="select">
-                            <strong>CLÁSSICO</strong><small>Terminal SQL disponível · investigação completa</small>
-                        </button>
-                        <button type="button" aria-pressed="false" class="mode-card service-mode-choice" data-mode="falha" data-hover-sound="hover" data-sound="select">
-                            <strong>FALHA DO SISTEMA</strong><small>Terminal bloqueado · recursos de contingência</small>
-                        </button>
-                    </div>
-                    <div class="start-actions service-start-actions"><button type="button" class="button button-green start-button" id="start-game">INICIAR TURNO →</button><span id="start-mode-hint">O terminal SQL é sua principal ferramenta de investigação.</span></div>
-                </section>
+                <button type="button" id="open-service-config" class="mode-card modality-card service-modality-card" data-hover-sound="hover" aria-haspopup="dialog" aria-controls="service-config-modal">
+                    <span class="modality-mark service-modality-mark" aria-hidden="true">N-01<small>PORTÃO NORTE</small></span>
+                    <span class="mode-tag">SERVIÇO OPERACIONAL</span><strong>CONTROLE DE ACESSO</strong>
+                    <small>Verifique identidades, autorizações e registros de entrada na instalação.</small>
+                    <span class="modality-action">CONFIGURAR SERVIÇO →</span>
+                </button>
                 <a class="mode-card modality-card" href="practice.html" data-hover-sound="hover">
                     <span class="modality-mark" aria-hidden="true">L.A.D.<small>03 / ANÁLISE</small></span>
                     <span class="mode-tag">LABORATÓRIO DE ANÁLISE DE DADOS</span><strong>LABORATÓRIO DE ANÁLISE</strong>
@@ -96,6 +77,39 @@
         </main>
 
         <footer class="start-footer"><button type="button" id="open-installation-archive" class="start-footer-archive" aria-haspopup="dialog" aria-controls="installation-archive">▤&nbsp; ARQUIVOS DA INSTALAÇÃO</button><span>ACESSO RESTRITO</span></footer>
+    </div>
+    <div id="service-config-modal" class="modal-backdrop service-config-backdrop" aria-hidden="true">
+        <section class="modal service-config-modal" role="dialog" aria-modal="true" aria-labelledby="service-config-title">
+            <header class="modal-header service-config-header">
+                <div><small>CASN · PORTÃO NORTE / ORDEM DE SERVIÇO</small><h2 id="service-config-title">CONFIGURAÇÃO DO SERVIÇO</h2></div>
+                <button type="button" class="modal-close" data-service-config-close aria-label="Fechar configuração">×</button>
+            </header>
+            <div class="service-config-body">
+                <fieldset class="service-config-group" aria-labelledby="service-mode-heading">
+                    <legend id="service-mode-heading"><span>01</span> MODO DE JOGO</legend>
+                    <div class="service-config-options service-mode-options">
+                        <button type="button" class="service-config-option service-mode-choice" data-mode="classico" data-hover-sound="hover" data-sound="select" aria-pressed="false">
+                            <strong>CLÁSSICO</strong><small>Terminal SQL disponível · investigação completa</small>
+                        </button>
+                        <button type="button" class="service-config-option service-mode-choice" data-mode="falha" data-hover-sound="hover" data-sound="select" aria-pressed="false">
+                            <strong>FALHA DO SISTEMA</strong><small>Terminal indisponível · recursos de contingência</small>
+                        </button>
+                    </div>
+                </fieldset>
+                <fieldset class="service-config-group" aria-labelledby="service-difficulty-heading">
+                    <legend id="service-difficulty-heading"><span>02</span> NÍVEL DE DIFICULDADE</legend>
+                    <div class="service-config-options service-difficulty-options">
+                        <button type="button" class="service-config-option difficulty-card" data-difficulty="facil" data-hover-sound="hover" aria-pressed="false"><strong>FÁCIL</strong><span>♥ ♥ ♥ ♥ ♥</span><small>5 vidas · 5 consultas · meta 1</small></button>
+                        <button type="button" class="service-config-option difficulty-card" data-difficulty="normal" data-hover-sound="hover" aria-pressed="false"><strong>NORMAL</strong><span>♥ ♥ ♥</span><small>3 vidas · 4 consultas · meta 2</small></button>
+                        <button type="button" class="service-config-option difficulty-card" data-difficulty="dificil" data-hover-sound="hover" aria-pressed="false"><strong>DIFÍCIL</strong><span>♥</span><small>1 vida · 4 consultas · meta 3</small></button>
+                    </div>
+                </fieldset>
+            </div>
+            <footer class="modal-footer service-config-footer">
+                <button type="button" class="button button-quiet" data-service-config-close>CANCELAR</button>
+                <button type="button" class="button button-green" id="service-config-start" disabled>INICIAR SERVIÇO →</button>
+            </footer>
+        </section>
     </div>
     <div id="installation-archive" class="modal-backdrop installation-archive-backdrop" aria-hidden="true">
         <section class="modal installation-archive" role="dialog" aria-modal="true" aria-labelledby="installation-archive-title" aria-describedby="installation-archive-text">

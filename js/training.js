@@ -7,6 +7,7 @@
   const navigationCount = document.getElementById("training-navigation-count");
   const previousButton = document.getElementById("training-previous");
   const nextButton = document.getElementById("training-next");
+  const mobileLevelNavigation = window.matchMedia?.("(max-width: 700px)");
 
   if (!Array.isArray(lessons) || lessons.length !== 5 || !tabList || !content) {
     if (content) content.textContent = "O conteúdo de instrução não pôde ser carregado.";
@@ -87,12 +88,59 @@
     header.append(makeElement("p", "", lesson.intro));
     panel.append(header);
 
-    lesson.sections.forEach(sectionData => {
+    const sectionTabList = makeElement("div", "training-section-tabs");
+    sectionTabList.setAttribute("role", "tablist");
+    sectionTabList.setAttribute("aria-label", `Seções de ${lesson.title}`);
+    const sectionArea = makeElement("div", "training-section-panel-area");
+    const sectionTabs = [];
+    const sectionPanels = [];
+
+    function selectSection(sectionIndex, moveFocus = false) {
+      sectionTabs.forEach((tab, tabIndex) => {
+        const selected = tabIndex === sectionIndex;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        sectionPanels[tabIndex].hidden = !selected;
+      });
+      if (moveFocus) sectionTabs[sectionIndex].focus();
+    }
+
+    lesson.sections.forEach((sectionData, sectionIndex) => {
+      const sectionTab = makeElement("button", "training-section-tab", sectionData.title);
+      sectionTab.type = "button";
+      sectionTab.id = `training-section-tab-${index + 1}-${sectionIndex + 1}`;
+      sectionTab.setAttribute("role", "tab");
+      sectionTab.setAttribute("aria-controls", `training-section-panel-${index + 1}-${sectionIndex + 1}`);
+      sectionTab.setAttribute("aria-selected", "false");
+      sectionTab.tabIndex = -1;
+      sectionTab.addEventListener("click", () => selectSection(sectionIndex));
+      sectionTabList.append(sectionTab);
+      sectionTabs.push(sectionTab);
+
       const section = makeElement("section", "training-lesson-section");
+      section.id = `training-section-panel-${index + 1}-${sectionIndex + 1}`;
+      section.setAttribute("role", "tabpanel");
+      section.setAttribute("aria-labelledby", sectionTab.id);
+      section.tabIndex = 0;
       section.append(makeElement("h3", "", sectionData.title));
       sectionData.blocks.forEach(block => renderBlock(block, section));
-      panel.append(section);
+      sectionArea.append(section);
+      sectionPanels.push(section);
     });
+
+    sectionTabList.addEventListener("keydown", event => {
+      let targetIndex = null;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") targetIndex = (sectionTabs.findIndex(tab => tab.getAttribute("aria-selected") === "true") + 1) % sectionTabs.length;
+      if (event.key === "ArrowLeft" || event.key === "ArrowUp") targetIndex = (sectionTabs.findIndex(tab => tab.getAttribute("aria-selected") === "true") - 1 + sectionTabs.length) % sectionTabs.length;
+      if (event.key === "Home") targetIndex = 0;
+      if (event.key === "End") targetIndex = sectionTabs.length - 1;
+      if (targetIndex !== null) {
+        event.preventDefault();
+        selectSection(targetIndex, true);
+      }
+    });
+    selectSection(0);
+    panel.append(sectionTabList, sectionArea);
 
     const summary = makeElement("div", "training-summary");
     summary.append(makeElement("strong", "", "SÍNTESE DO NÍVEL"));
@@ -119,6 +167,12 @@
     tabs.push(tab);
     panels.push(createLesson(lesson, index));
   });
+
+  function syncLevelTabOrientation() {
+    tabList.setAttribute("aria-orientation", mobileLevelNavigation?.matches ? "horizontal" : "vertical");
+  }
+  syncLevelTabOrientation();
+  mobileLevelNavigation?.addEventListener?.("change", syncLevelTabOrientation);
 
   function selectLesson(index, moveFocus = false) {
     activeIndex = Math.max(0, Math.min(lessons.length - 1, index));
