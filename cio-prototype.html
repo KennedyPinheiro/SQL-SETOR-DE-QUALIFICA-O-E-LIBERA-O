@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#11151a">
+  <title>S.Q.L. — C.I.O. · Protótipo Técnico</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Roboto+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/global.css">
+  <link rel="stylesheet" href="css/cio-prototype.css">
+  <script src="https://cdn.jsdelivr.net/npm/alasql@4.23.5/dist/alasql.min.js"></script>
+</head>
+<body class="cio-prototype-page">
+  <header class="cio-topbar">
+    <div class="cio-brand">
+      <div class="cio-brand-mark"><img src="Emblema SQL_ Setor de Liberação.png" alt="Emblema S.Q.L."></div>
+      <div><strong>SETOR DE QUALIFICAÇÃO E LIBERAÇÃO</strong><small>CENTRO DE INSTRUÇÃO OPERACIONAL · C.I.O.</small></div>
+    </div>
+    <div class="cio-top-status"><span class="cio-live-dot"></span> AMBIENTE DE TREINAMENTO <i></i><span id="cio-version">ALASQL 4.23.5</span></div>
+    <a class="cio-exit" href="index.html" aria-label="Retornar à tela inicial">⌂ <span>INÍCIO</span></a>
+  </header>
+
+  <main class="cio-workspace">
+    <aside class="cio-sidebar">
+      <section class="cio-panel cio-mission-panel">
+        <div class="cio-panel-heading"><div><small>ORDEM DE INSTRUÇÃO</small><h1>MISSÃO ATIVA</h1></div><span id="cio-mission-code">CIO-A</span></div>
+        <div class="cio-mission-tabs" role="tablist" aria-label="Missões de validação">
+          <button type="button" class="is-active" data-mission="consulta" role="tab" aria-selected="true">A · CONSULTA</button>
+          <button type="button" data-mission="alteracao" role="tab" aria-selected="false">B · REGISTRO</button>
+        </div>
+        <h2 id="cio-mission-title"></h2>
+        <p id="cio-mission-description" class="cio-mission-description"></p>
+        <div class="cio-objective-note"><b>OBJETIVO</b><span id="cio-mission-objective"></span></div>
+      </section>
+
+      <section class="cio-panel cio-explorer-panel" aria-labelledby="cio-explorer-title">
+        <div class="cio-panel-heading"><div><small>BASE LOCAL · SOMENTE C.I.O.</small><h2 id="cio-explorer-title">EXPLORADOR</h2></div><span id="cio-table-count">03 TABELAS</span></div>
+        <div id="cio-tables" class="cio-tables"></div>
+        <p class="cio-sidebar-note">Dados fictícios de instrução. Cada missão mantém sua própria instância e é reiniciada ao recarregar a página.</p>
+      </section>
+      <button type="button" id="cio-reset" class="cio-reset-button">↺ REINICIALIZAR AMBIENTE</button>
+    </aside>
+
+    <section class="cio-main" aria-label="Terminal e avaliação da missão">
+      <section class="cio-panel cio-terminal-panel">
+        <div class="cio-panel-heading"><div><small>CONSOLE DE INSTRUÇÃO</small><h2>TERMINAL SQL</h2></div><span>ALASQL · BANCO ISOLADO</span></div>
+        <div class="cio-editor-toolbar"><span>INSTRUÇÃO ÚNICA · ATÉ 40 REGISTROS DE SAÍDA</span><span>CTRL + ENTER PARA EXECUTAR</span></div>
+        <label class="cio-sr-only" for="cio-query">Instrução SQL para a missão selecionada</label>
+        <textarea id="cio-query" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="cio-query-help"></textarea>
+        <div class="cio-editor-footer"><small id="cio-query-help">Comandos aceitos: SELECT, INSERT, UPDATE e DELETE. DDL e comandos administrativos bloqueados.</small><button type="button" id="cio-run">▶ EXECUTAR</button></div>
+      </section>
+
+      <section class="cio-panel cio-output-panel" aria-live="polite">
+        <div class="cio-panel-heading"><div><small>RETORNO DO SISTEMA</small><h2>RESULTADO DA EXECUÇÃO</h2></div><span id="cio-run-status">AGUARDANDO INSTRUÇÃO</span></div>
+        <div id="cio-output-meta" class="cio-output-meta">A saída tabular ou a mensagem de execução aparecerá neste painel.</div>
+        <div id="cio-output" class="cio-output"><p class="cio-empty">Nenhuma instrução executada nesta sessão.</p></div>
+      </section>
+
+      <section id="cio-evaluation" class="cio-panel cio-evaluation" data-status="idle" aria-live="polite">
+        <div class="cio-evaluation-stamp" aria-hidden="true">!</div>
+        <div><small>AVALIAÇÃO DA ORDEM</small><h2 id="cio-evaluation-title">OBJETIVO NÃO AVALIADO</h2><p id="cio-evaluation-message">Execute uma consulta para verificar o resultado da missão.</p></div>
+      </section>
+    </section>
+  </main>
+
+  <script src="js/cio/training-database.js"></script>
+  <script src="js/cio/training-evaluator.js"></script>
+  <script src="js/cio/prototype.js"></script>
+</body>
+</html>
