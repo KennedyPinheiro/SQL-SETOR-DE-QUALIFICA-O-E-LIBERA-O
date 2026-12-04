@@ -2,16 +2,24 @@
 (() => {
   const database = window.CIOPrototypeDatabase;
   const evaluator = window.CIOPrototypeEvaluator;
+  const progression = window.CIOTrainingProgression;
+  const hints = window.CIOTrainingHints;
   const elements = {
-    missionButtons: [...document.querySelectorAll("[data-mission]")],
+    missionTabs: document.getElementById("cio-mission-tabs"),
+    levelKicker: document.getElementById("cio-level-kicker"),
+    narrative: document.getElementById("cio-mission-narrative"),
     missionCode: document.getElementById("cio-mission-code"),
     missionTitle: document.getElementById("cio-mission-title"),
     missionDescription: document.getElementById("cio-mission-description"),
     missionObjective: document.getElementById("cio-mission-objective"),
     tables: document.getElementById("cio-tables"),
+    tableCount: document.getElementById("cio-table-count"),
     query: document.getElementById("cio-query"),
     run: document.getElementById("cio-run"),
     reset: document.getElementById("cio-reset"),
+    hint: document.getElementById("cio-hint"),
+    hintCount: document.getElementById("cio-hint-count"),
+    hintOutput: document.getElementById("cio-hint-output"),
     runStatus: document.getElementById("cio-run-status"),
     outputMeta: document.getElementById("cio-output-meta"),
     output: document.getElementById("cio-output"),
@@ -21,13 +29,17 @@
   };
 
   const labels = Object.freeze({
-    complete: ["MISSÃO CONCLUÍDA", "✓"],
+    complete: ["ORDEM CUMPRIDA", "✓"],
     incorrect: ["RESULTADO INCORRETO", "×"],
+    incomplete: ["RETORNO INCOMPLETO", "·"],
+    missing_filter: ["FILTRO NECESSÁRIO", "⌕"],
+    logic_incorrect: ["LÓGICA INCOMPATÍVEL", "∧"],
     not_reached: ["OBJETIVO NÃO ATINGIDO", "·"],
     error: ["ERRO DE EXECUÇÃO", "!"],
+    syntax_error: ["ERRO DE SINTAXE", "!"],
     blocked: ["COMANDO BLOQUEADO", "!"]
   });
-  let activeMission = "consulta";
+  let activeMission = progression.orderedIds[0];
   let executionSequence = 0;
 
   function currentMissionId() {
@@ -44,6 +56,7 @@
 
   function renderTables() {
     const metadata = database.getTableMetadata(activeMission);
+    elements.tableCount.textContent = `${String(metadata.length).padStart(2, "0")} TABELA(S)`;
     elements.tables.replaceChildren();
     metadata.forEach(table => {
       const entry = document.createElement("article");
@@ -70,29 +83,83 @@
     });
   }
 
+  function renderMissionNav() {
+    elements.missionTabs.replaceChildren();
+    let lastLevel = null;
+    progression.orderedIds.forEach(missionId => {
+      const mission = evaluator.missions[missionId];
+      const state = progression.getState(missionId);
+      if (mission.level !== lastLevel) {
+        const heading = document.createElement("small");
+        heading.className = "cio-mission-level-label";
+        heading.textContent = mission.levelTitle;
+        elements.missionTabs.append(heading);
+        lastLevel = mission.level;
+      }
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.mission = missionId;
+      button.className = `cio-mission-tab${missionId === activeMission ? " is-active" : ""}${state === "complete" ? " is-complete" : ""}${state === "locked" ? " is-locked" : ""}`;
+      button.setAttribute("aria-pressed", String(missionId === activeMission));
+      button.disabled = state === "locked";
+      button.textContent = `${mission.navLabel}${state === "complete" ? "  ✓" : state === "locked" ? "  · BLOQUEADA" : ""}`;
+      button.addEventListener("click", () => setMission(missionId));
+      button.addEventListener("keydown", event => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+        event.preventDefault();
+        const available = progression.orderedIds.filter(id => progression.canAccess(id));
+        const currentIndex = available.indexOf(missionId);
+        const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? available.length - 1
+          : (currentIndex + (event.key === "ArrowRight" ? 1 : -1) + available.length) % available.length;
+        const nextId = available[nextIndex];
+        setMission(nextId);
+        elements.missionTabs.querySelector(`[data-mission="${nextId}"]`)?.focus();
+      });
+      elements.missionTabs.append(button);
+    });
+  }
+
+  function renderHint() {
+    const mission = evaluator.missions[activeMission];
+    const used = hints.used(activeMission);
+    elements.hintCount.textContent = `PISTAS ${used}/${mission.hints.length}`;
+    elements.hint.disabled = used >= mission.hints.length;
+    if (used === 0) elements.hintOutput.textContent = "Aguardando solicitação do operador.";
+  }
+
+  function requestHint() {
+    const hint = hints.next(activeMission);
+    if (!hint) return;
+    elements.hintOutput.textContent = hint.text;
+    renderHint();
+  }
+
   function setMission(missionId, resetStatus = true) {
-    if (!evaluator.missions[missionId]) return;
+    if (!evaluator.missions[missionId] || !progression.canAccess(missionId)) return;
     activeMission = missionId;
     const mission = evaluator.missions[missionId];
     elements.missionCode.textContent = mission.code;
-    elements.missionTitle.textContent = mission.title.split("·").slice(1).join("·").trim();
+    elements.levelKicker.textContent = mission.levelTitle;
+    elements.missionTitle.textContent = mission.title;
+    elements.narrative.textContent = mission.narrative;
     elements.missionDescription.textContent = mission.description;
     elements.missionObjective.textContent = mission.objective;
-    elements.reset.textContent = `↺ REINICIAR MISSÃO ${mission.code}`;
-    elements.query.value = mission.starterSql;
-    elements.missionButtons.forEach(button => {
-      const selected = button.dataset.mission === missionId;
-      button.classList.toggle("is-active", selected);
-      button.setAttribute("aria-selected", String(selected));
-    });
-    elements.runStatus.textContent = "AGUARDANDO INSTRUÇÃO";
+    elements.reset.textContent = `↺ REINICIAR ORDEM ${mission.code}`;
+    elements.query.value = mission.initialSql;
+    renderMissionNav();
+    renderHint();
+    elements.hintOutput.textContent = "Aguardando solicitação do operador.";
+    elements.runStatus.textContent = progression.getState(missionId) === "complete" ? "ORDEM JÁ REGISTRADA" : "AGUARDANDO INSTRUÇÃO";
     elements.outputMeta.textContent = "A saída tabular ou a mensagem de execução aparecerá neste painel.";
     elements.output.replaceChildren();
     const empty = document.createElement("p");
     empty.className = "cio-empty";
     empty.textContent = "Nenhuma instrução executada nesta sessão.";
     elements.output.append(empty);
-    if (resetStatus) setEvaluation("idle", "Execute uma consulta para verificar o resultado da missão.");
+    if (resetStatus) {
+      if (progression.getState(missionId) === "complete") setEvaluation("complete", "Etapa registrada nesta sessão. Você pode executá-la novamente.");
+      else setEvaluation("idle", "Execute a instrução para verificar o resultado da ordem.");
+    }
     renderTables();
   }
 
@@ -171,6 +238,10 @@
       elements.outputMeta.textContent = Array.isArray(result) ? `${result.length} registro(s) retornado(s).` : "Instrução aceita pelo banco de treinamento.";
       renderResult(result);
       setEvaluation(assessment.status, assessment.message);
+      if (assessment.status === "complete") {
+        progression.recordAssessment(activeMission, assessment.status);
+        renderMissionNav();
+      }
       renderTables();
     } catch (error) {
       if (sequence !== executionSequence) return;
@@ -189,15 +260,17 @@
 
   function reset() {
     database.resetMission(activeMission);
+    progression.resetFrom(activeMission);
+    hints.reset(activeMission);
     executionSequence += 1;
     setMission(activeMission);
-    elements.runStatus.textContent = "MISSÃO REINICIALIZADA";
-    elements.outputMeta.textContent = `Os dados da missão ${evaluator.missions[activeMission].code} foram restaurados.`;
+    elements.runStatus.textContent = "ORDEM REINICIADA";
+    elements.outputMeta.textContent = `Dados e progresso desta ordem e das etapas posteriores foram reiniciados.`;
   }
 
-  elements.missionButtons.forEach(button => button.addEventListener("click", () => setMission(button.dataset.mission)));
   elements.run.addEventListener("click", execute);
   elements.reset.addEventListener("click", reset);
+  elements.hint.addEventListener("click", requestHint);
   elements.query.addEventListener("keydown", event => {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
       event.preventDefault();
@@ -206,5 +279,5 @@
   });
 
   setMission(activeMission);
-  window.CIOPrototype = Object.freeze({ currentMissionId, execute, reset });
+  window.CIOPrototype = Object.freeze({ currentMissionId, execute, reset, requestHint, getProgress: progression.snapshot });
 })();

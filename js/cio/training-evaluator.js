@@ -9,7 +9,6 @@
   ]);
   const maxSqlLength = 1200;
   const maxOutputRows = 40;
-  const maxTableRows = 40;
 
   function fail(message, status = "blocked") {
     return { allowed: false, status, message };
@@ -131,7 +130,13 @@
     if (!normalized) return fail("Digite uma instrução SQL.");
     if (normalized.length > maxSqlLength) return fail(`A instrução excede ${maxSqlLength} caracteres.`);
     try {
-      const parsed = window.alasql.parse(normalized);
+      let parsed;
+      try {
+        parsed = window.alasql.parse(normalized);
+      } catch (error) {
+        const detail = error.message ? ` (${error.message})` : "";
+        return fail(`O terminal não conseguiu interpretar a instrução SQL${detail}.`, "syntax_error");
+      }
       if (!Array.isArray(parsed.statements) || parsed.statements.length !== 1) return fail("Execute apenas uma instrução por vez.");
       const checked = validateStatement(parsed.statements[0], missionId);
       return { allowed: true, ...checked, missionId, sql: normalized };
@@ -160,14 +165,14 @@
   }
 
   function hasMissionFilters(where, mission, sources) {
-    const root = where?.expression || where;
-    const conjuncts = [];
-    function flatten(node) {
-      if (String(node?.op || "").toUpperCase() === "AND") { flatten(node.left); flatten(node.right); }
-      else if (node) conjuncts.push(node);
+    const predicates = [];
+    function collect(node) {
+      if (!node || typeof node !== "object") return;
+      if (node.op === "=") predicates.push(node);
+      Object.values(node).forEach(collect);
     }
-    flatten(root);
-    return mission.evaluation.requiredFilters.every(filter => conjuncts.some(node => {
+    collect(where?.expression || where);
+    return mission.evaluation.requiredFilters.every(filter => predicates.some(node => {
       if (String(node.op || "").toUpperCase() !== "=") return false;
       const matches = (column, literal) => {
         if (column?.columnid?.toLowerCase() !== filter.column || literalValue(literal) !== filter.value) return false;
@@ -180,43 +185,81 @@
     }));
   }
 
-  function sameSnapshot(left, right, schema) {
-    return Object.keys(schema).every(table => sameMultiset(left[table] || [], right[table] || [], schema[table].columns));
+  function unwrapGroup(node) {
+    let current = node;
+    while (current && typeof current === "object" && !current.op && Object.keys(current).length === 1
+      && (Object.hasOwn(current, "left") || Object.hasOwn(current, "right"))) {
+      current = current.left ?? current.right;
+    }
+    return current;
   }
 
-  function expectedFinalSnapshot(initial, mission) {
-    const final = structuredClone(initial);
-    const criteria = mission.evaluation;
-    const row = final[criteria.targetTable].find(item => item[criteria.targetKey.column] === criteria.targetKey.value);
-    if (row) row[criteria.targetColumn] = criteria.to;
-    return final;
+  function containsOperator(node, operator) {
+    const current = unwrapGroup(node);
+    if (!current || typeof current !== "object") return false;
+    if (String(current.op || "").toUpperCase() === operator) return true;
+    return Object.values(current).some(value => containsOperator(value, operator));
   }
 
-  function evaluate(missionId, validated, result, snapshot) {
+  function matchesPredicate(node, expected) {
+    const current = unwrapGroup(node);
+    if (String(current?.op || "").toUpperCase() !== "=") return false;
+    const matches = (column, literal) => column?.columnid?.toLowerCase() === expected.column
+      && literalValue(literal) === expected.value;
+    return matches(current.left, current.right) || matches(current.right, current.left);
+  }
+
+  function matchesShape(node, shape) {
+    const current = unwrapGroup(node);
+    if (!current || typeof current !== "object") return false;
+    if (shape.predicate) return matchesPredicate(current, shape.predicate);
+    const operator = String(shape.operator || "").toUpperCase();
+    if (String(current.op || "").toUpperCase() !== operator || !Array.isArray(shape.children) || shape.children.length !== 2) return false;
+    return (matchesShape(current.left, shape.children[0]) && matchesShape(current.right, shape.children[1]))
+      || (matchesShape(current.left, shape.children[1]) && matchesShape(current.right, shape.children[0]));
+  }
+
+  function containsShape(node, shape) {
+    const current = unwrapGroup(node);
+    if (!current || typeof current !== "object") return false;
+    if (matchesShape(current, shape)) return true;
+    return Object.values(current).some(value => containsShape(value, shape));
+  }
+
+  function evaluate(missionId, validated, result) {
     const mission = missions[missionId];
-    if (mission.evaluation.type === "query-result") {
-      if (validated.kind !== "SELECT") return { status: "not_reached", message: mission.feedback.notReached };
-      if (!validated.sources.some(source => source.name === mission.evaluation.sourceTable)
-        || !hasMissionFilters(validated.statement.where, mission, validated.sources)) return { status: "incorrect", message: "A consulta precisa usar pessoal e filtrar por setor Logística e situação Ativo usando WHERE." };
-      const expectedColumns = mission.evaluation.expectedColumns;
-      const actual = Array.isArray(result) ? result.filter(row => row && typeof row === "object" && !Array.isArray(row)) : [];
-      const actualColumns = actual.length ? Object.keys(actual[0]) : [];
-      const columnsMatch = JSON.stringify(actualColumns) === JSON.stringify(expectedColumns)
-        && actual.every(row => JSON.stringify(Object.keys(row)) === JSON.stringify(expectedColumns));
-      const rowsMatch = sameMultiset(actual, mission.evaluation.expectedRows, expectedColumns);
-      return columnsMatch && rowsMatch
-        ? { status: "complete", message: mission.feedback.complete }
-        : { status: "incorrect", message: mission.feedback.incorrect };
+    if (mission.evaluation.type !== "query-result" || validated.kind !== "SELECT") {
+      return { status: "not_reached", message: mission.feedback.notReached || "Esta ordem exige uma consulta SELECT." };
+    }
+    if (!validated.sources.some(source => source.name === mission.evaluation.sourceTable)) return { status: "incorrect", message: mission.feedback.incorrect };
+    if (mission.evaluation.requireWildcard && !(validated.statement.columns.length === 1 && validated.statement.columns[0].columnid === "*")) {
+      return { status: "incomplete", message: mission.feedback.incomplete };
+    }
+    if (mission.evaluation.requiredFilters?.length && !hasMissionFilters(validated.statement.where, mission, validated.sources)) {
+      return { status: "missing_filter", message: mission.feedback.missingFilter };
     }
 
-    const expected = expectedFinalSnapshot(snapshot.initial, mission);
-    const finalIsExpected = sameSnapshot(expected, snapshot.after, mission.schema);
-    if (!finalIsExpected || snapshot.integrityViolation) {
-      if (validated.kind !== "UPDATE") return { status: "not_reached", message: mission.feedback.notReached };
-      return { status: "incorrect", message: mission.feedback.incorrect };
+    const logic = mission.evaluation.logic;
+    const expression = validated.statement.where?.expression || validated.statement.where;
+    if (logic && (logic.requireOperators?.some(operator => !containsOperator(expression, operator))
+      || logic.forbidOperators?.some(operator => containsOperator(expression, operator))
+      || (logic.requiredShape && !containsShape(expression, logic.requiredShape)))) {
+      return { status: "logic_incorrect", message: mission.feedback.logicIncorrect };
     }
-    return { status: "complete", message: mission.feedback.complete };
+
+    const expectedColumns = mission.evaluation.expectedColumns;
+    const actual = Array.isArray(result) ? result.filter(row => row && typeof row === "object" && !Array.isArray(row)) : [];
+    const actualColumns = actual.length ? Object.keys(actual[0]) : [];
+    const columnsMatch = JSON.stringify(actualColumns) === JSON.stringify(expectedColumns)
+      && actual.every(row => JSON.stringify(Object.keys(row)) === JSON.stringify(expectedColumns));
+    const rowsMatch = mission.evaluation.rowOrderMatters
+      ? JSON.stringify(actual.map(row => expectedColumns.map(column => stableValue(row[column]))) )
+        === JSON.stringify(mission.evaluation.expectedRows.map(row => expectedColumns.map(column => stableValue(row[column]))))
+      : sameMultiset(actual, mission.evaluation.expectedRows, expectedColumns);
+    if (columnsMatch && rowsMatch) return { status: "complete", message: mission.feedback.complete };
+    if (actual.length < mission.evaluation.expectedRows.length || !columnsMatch) return { status: "incomplete", message: mission.feedback.incomplete };
+    return { status: "incorrect", message: mission.feedback.incorrect };
   }
 
-  window.CIOPrototypeEvaluator = Object.freeze({ missions, validate, evaluate, sameSnapshot, isExpectedMutation });
+  window.CIOPrototypeEvaluator = Object.freeze({ missions, validate, evaluate });
 })();

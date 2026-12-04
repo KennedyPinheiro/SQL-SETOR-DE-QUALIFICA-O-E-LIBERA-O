@@ -13,11 +13,21 @@
   }
 
   function databaseFor(missionId) {
-    missionConfig(missionId);
-    if (!databases.has(missionId)) {
-      databases.set(missionId, new window.alasql.Database(missions[missionId].databaseName));
+    const mission = missionConfig(missionId);
+    if (!databases.has(mission.databaseName)) {
+      databases.set(mission.databaseName, new window.alasql.Database(mission.databaseName));
     }
-    return databases.get(missionId);
+    return databases.get(mission.databaseName);
+  }
+
+  function databaseDefinition(missionId) {
+    const mission = missionConfig(missionId);
+    const related = Object.values(missions).filter(item => item.databaseName === mission.databaseName);
+    return related.reduce((definition, item) => {
+      Object.assign(definition.schema, item.schema);
+      Object.assign(definition.seed, item.seed);
+      return definition;
+    }, { schema: {}, seed: {} });
   }
 
   function getSnapshot(missionId, tableName) {
@@ -33,23 +43,30 @@
 
   function resetMission(missionId) {
     const mission = missionConfig(missionId);
+    const definition = databaseDefinition(missionId);
     const database = databaseFor(missionId);
     Object.keys(database.tables || {}).forEach(tableName => {
-      if (Object.hasOwn(mission.schema, tableName)) database.exec(`DROP TABLE IF EXISTS [${tableName}]`);
+      if (Object.hasOwn(definition.schema, tableName)) database.exec(`DROP TABLE IF EXISTS [${tableName}]`);
     });
-    Object.entries(mission.schema).forEach(([tableName, schema]) => {
+    Object.entries(definition.schema).forEach(([tableName, schema]) => {
       const columns = schema.columns.map(column => `[${column}] STRING`).join(", ");
       database.exec(`CREATE TABLE [${tableName}] (${columns})`);
       const placeholders = schema.columns.map(() => "?").join(", ");
-      mission.seed[tableName].forEach(row => database.exec(`INSERT INTO [${tableName}] VALUES (${placeholders})`, [...row]));
+      definition.seed[tableName].forEach(row => database.exec(`INSERT INTO [${tableName}] VALUES (${placeholders})`, [...row]));
     });
-    baselines.set(missionId, takeSnapshot(missionId));
-    integrityViolations.delete(missionId);
+    Object.values(missions).filter(item => item.databaseName === mission.databaseName).forEach(item => {
+      baselines.set(item.id, takeSnapshot(item.id));
+      integrityViolations.delete(item.id);
+    });
     return database;
   }
 
   function resetAll() {
-    Object.keys(missions).forEach(resetMission);
+    const databaseNames = [...new Set(Object.values(missions).map(mission => mission.databaseName))];
+    databaseNames.forEach(databaseName => {
+      const mission = Object.values(missions).find(item => item.databaseName === databaseName);
+      resetMission(mission.id);
+    });
   }
 
   function getTableMetadata(missionId) {
