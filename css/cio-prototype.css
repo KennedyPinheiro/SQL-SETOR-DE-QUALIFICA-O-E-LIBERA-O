@@ -32,6 +32,62 @@
   box-shadow: 0 8px 24px #0003;
 }
 
+.cio-top-controls { display:flex; align-items:center; gap:7px; }
+.cio-header-button { min-height:34px; display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:0 10px; border:1px solid #59655e; background:#20282e; color:#c2cec5; font:inherit; font-size:9px; letter-spacing:.3px; text-decoration:none; cursor:pointer; }
+.cio-header-button:hover, .cio-header-button:focus-visible { border-color:var(--cio-green); color:var(--cio-green); outline:none; }
+.cio-header-button[hidden] { display:none; }
+.cio-home-link { color:var(--cio-amber); }
+.cio-screen-stack { height:calc(100vh - 74px); overflow:auto; }
+.cio-view[hidden] { display:none!important; }
+.cio-central-view, .cio-level-view { width:min(1320px,100%); min-height:100%; margin:0 auto; padding:clamp(20px,4vw,52px) clamp(14px,3vw,38px) 24px; }
+.cio-page-heading { margin:0 auto 22px; padding:0 0 17px; border-bottom:1px solid #39464b; }
+.cio-page-heading > small { color:var(--cio-amber); font-size:9px; letter-spacing:1px; }
+.cio-page-heading h1 { margin:9px 0 6px; color:#e0e7e2; font-size:clamp(20px,3vw,30px); letter-spacing:.6px; }
+.cio-page-heading p { max-width:760px; margin:0; color:#aab6ae; font:14px/1.45 "Roboto Condensed",sans-serif; }
+.cio-level-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-top:1px solid #39464b; border-left:1px solid #39464b; }
+.cio-level-register { min-width:0; display:grid; gap:10px; padding:17px; border:0; border-right:1px solid #39464b; border-bottom:1px solid #39464b; background:linear-gradient(145deg,#1b2327,#141a1e); color:var(--cio-text); text-align:left; font:inherit; cursor:pointer; }
+.cio-level-register:hover, .cio-level-register:focus-visible { outline:1px solid #91ad94; outline-offset:-3px; background:#202a28; }
+.cio-level-register.is-locked { color:#8e9991; background:linear-gradient(145deg,#171d20,#121719); }
+.cio-level-register-top, .cio-level-register-footer { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.cio-level-code { color:var(--cio-amber); font-size:10px; letter-spacing:.8px; }
+.cio-level-state, .cio-level-register-footer { color:#9da99f; font-size:8px; letter-spacing:.55px; }
+.is-complete .cio-level-state, .is-complete .cio-level-register-footer { color:var(--cio-green); }
+.is-locked .cio-level-state { color:#87918a; }
+.cio-level-name { min-height:34px; color:#e0e7e2; font-size:13px; letter-spacing:.35px; }
+.cio-level-summary { min-height:32px; display:-webkit-box; overflow:hidden; -webkit-box-orient:vertical; -webkit-line-clamp:2; color:#a4b0a8; font:12px/1.45 "Roboto Condensed",sans-serif; }
+.cio-progress-track { height:4px; display:block; overflow:hidden; background:#303a3c; }
+.cio-progress-track > span { height:100%; display:block; background:#88a98d; }
+.cio-central-footer { display:flex; justify-content:space-between; gap:14px; padding:15px 2px; color:#75837b; font-size:8px; letter-spacing:.45px; }
+.cio-status-legend { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.cio-status-legend i { width:7px; height:7px; display:inline-block; margin-left:5px; background:#a4b39f; }
+.cio-status-legend i.progress { background:var(--cio-amber); }.cio-status-legend i.complete { background:#86b08c; }.cio-status-legend i.locked { background:#6c7770; }
+.cio-level-heading { margin-bottom:15px; }
+.cio-level-progress-label { display:inline-block; margin-top:10px; color:var(--cio-green); font-size:9px; letter-spacing:.5px; }
+.cio-level-missions { border-top:1px solid #39464b; }
+.cio-mission-register { width:100%; min-height:76px; display:grid; grid-template-columns:95px minmax(0,1fr) 130px; align-items:center; gap:15px; padding:12px 15px; border:0; border-bottom:1px solid #39464b; background:#171e22; color:var(--cio-text); text-align:left; font:inherit; }
+button.cio-mission-register { cursor:pointer; }
+button.cio-mission-register:hover, button.cio-mission-register:focus-visible { outline:1px solid #91ad94; outline-offset:-2px; background:#202a28; }
+.cio-mission-register:disabled { color:#7c8780; background:#141a1d; cursor:not-allowed; }
+.cio-mission-register-code { color:var(--cio-amber); font-size:10px; }
+.cio-mission-register-content { display:grid; gap:5px; }
+.cio-mission-register-content strong { font-size:11px; letter-spacing:.25px; }
+.cio-mission-register-content small { color:#9eaaa2; font:12px/1.35 "Roboto Condensed",sans-serif; }
+.cio-mission-register-state { color:#9eaaa2; font-size:8px; text-align:right; letter-spacing:.3px; }
+.cio-mission-register.is-complete .cio-mission-register-state { color:var(--cio-green); }
+.cio-mission-register.is-locked .cio-mission-register-state { color:#78837c; }
+.cio-reference-view { height:calc(100vh - 74px); padding:10px; }
+.cio-reference-view iframe { width:100%; height:100%; border:1px solid var(--cio-line); background:var(--cio-bg); }
+.cio-mission-view .cio-workspace { height:100%; min-height:0; }
+.cio-completion { min-height:92px; display:flex; align-items:center; justify-content:space-between; gap:16px; padding:13px 15px; border-left:3px solid #7fa988; }
+.cio-completion[hidden] { display:none!important; }
+.cio-completion small { color:var(--cio-green); font-size:8px; letter-spacing:.8px; }
+.cio-completion h2 { margin:4px 0; font-size:11px; }
+.cio-completion p { margin:0; color:#a5b0a8; font:11px/1.4 "Roboto Condensed",sans-serif; }
+.cio-completion-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:7px; }
+.cio-completion-actions button { min-height:32px; padding:0 9px; border:1px solid #59655e; background:#20282e; color:#c2cec5; font:inherit; font-size:8px; cursor:pointer; }
+.cio-completion-actions .cio-primary-action { border-color:#6f9576; background:#2b4632; color:#c8dfca; }
+.cio-completion-actions button:hover, .cio-completion-actions button:focus-visible { border-color:var(--cio-green); outline:none; }
+
 .cio-brand { min-width: 0; flex: 1; display: flex; align-items: center; gap: 12px; }
 .cio-brand-mark { width: 45px; height: 45px; flex: none; border: 1px solid #526159; background: #101619; }
 .cio-brand-mark img { width: 100%; height: 100%; object-fit: contain; }
@@ -83,7 +139,7 @@
 .cio-sidebar-note { margin: 0; padding: 10px 13px; border-top: 1px solid #354149; color: #8d9a92; font: 11px/1.4 "Roboto Condensed", sans-serif; }
 .cio-reset-button { flex: none; min-height: 38px; border: 1px solid #59655e; background: #20282e; color: #c2cec5; font: inherit; font-size: 10px; letter-spacing: .3px; cursor: pointer; }
 .cio-reset-button:hover, .cio-reset-button:focus-visible { border-color: var(--cio-green); color: var(--cio-green); outline: none; }
-.cio-main { display: grid; grid-template-rows: minmax(230px, 1fr) minmax(130px, .8fr) minmax(82px, auto); }
+.cio-main { display: grid; grid-template-rows: minmax(190px, 1fr) minmax(110px, .7fr) auto auto; }
 .cio-terminal-panel, .cio-output-panel { min-height: 0; display: flex; flex-direction: column; }
 .cio-editor-toolbar { min-height: 28px; display: flex; justify-content: space-between; gap: 10px; padding: 7px 13px 4px; color: #819087; font-size: 9px; letter-spacing: .3px; }
 #cio-query { width: 100%; min-height: 0; flex: 1; resize: none; padding: 13px; border: 0; outline: none; background: #101619; color: #c9d7ca; font: 12px/1.55 var(--mono, "IBM Plex Mono", monospace); tab-size: 2; }
@@ -118,7 +174,11 @@
   .cio-sidebar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: stretch; }
   .cio-reset-button { grid-column: 1 / -1; }
   .cio-explorer-panel { min-height: 230px; }
-  .cio-main { min-height: 650px; grid-template-rows: 320px 190px minmax(82px, auto); }
+  .cio-main { min-height: 760px; grid-template-rows: 320px 180px auto auto; }
+  .cio-screen-stack { height:calc(100vh - 74px); }
+  .cio-mission-view .cio-workspace { height:auto; min-height:calc(100vh - 74px); }
+  .cio-completion { align-items:flex-start; flex-direction:column; }
+  .cio-completion-actions { justify-content:flex-start; }
 }
 
 @media (max-width: 560px) {
@@ -127,9 +187,18 @@
   .cio-brand strong { max-width: 200px; font-size: 9px; }
   .cio-brand small { font-size: 8px; }
   .cio-top-status { display: none; }
+  .cio-top-controls { gap:4px; }
+  .cio-header-button { min-height:31px; padding:0 6px; font-size:8px; }
+  .cio-screen-stack { height:calc(100vh - 64px); }
+  .cio-central-view, .cio-level-view { padding:20px 11px; }
+  .cio-level-list { grid-template-columns:1fr; }
+  .cio-central-footer { flex-direction:column; }
+  .cio-mission-register { grid-template-columns:65px minmax(0,1fr); gap:9px; padding:11px; }
+  .cio-mission-register-state { grid-column:2; text-align:left; }
+  .cio-reference-view { height:calc(100vh - 64px); padding:5px; }
   .cio-workspace { min-height: calc(100vh - 64px); padding: 9px; gap: 9px; }
   .cio-sidebar { display: flex; }
-  .cio-main { min-height: 670px; grid-template-rows: 340px 200px minmax(90px, auto); }
+  .cio-main { min-height: 760px; grid-template-rows: 320px 180px auto auto; }
   .cio-editor-toolbar { font-size: 8px; }
   .cio-editor-footer { align-items: flex-start; }
   .cio-editor-footer small { max-width: 62%; }

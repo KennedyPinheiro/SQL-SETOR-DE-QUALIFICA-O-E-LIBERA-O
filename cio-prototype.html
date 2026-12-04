@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#11151a">
-  <title>S.Q.L. — C.I.O. · Protótipo Técnico</title>
+  <title>S.Q.L. — C.I.O. · Centro de Instrução Operacional</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Roboto+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -18,50 +18,90 @@
       <div class="cio-brand-mark"><img src="Emblema SQL_ Setor de Liberação.png" alt="Emblema S.Q.L."></div>
       <div><strong>SETOR DE QUALIFICAÇÃO E LIBERAÇÃO</strong><small>CENTRO DE INSTRUÇÃO OPERACIONAL · C.I.O.</small></div>
     </div>
-    <div class="cio-top-status"><span class="cio-live-dot"></span> COMPLEXO DE APOIO SERRADO NORTE · C.I.O. <i></i><span id="cio-version">ALASQL 4.23.5</span></div>
-    <a class="cio-exit" href="index.html" aria-label="Retornar à tela inicial">⌂ <span>INÍCIO</span></a>
+    <div class="cio-top-status"><span class="cio-live-dot"></span><span>COMPLEXO DE APOIO SERRADO NORTE</span><i aria-hidden="true"></i><span id="cio-header-context">CENTRAL DE INSTRUÇÃO</span></div>
+    <nav class="cio-top-controls" aria-label="Navegação do C.I.O.">
+      <button type="button" id="cio-view-back" class="cio-header-button" hidden>← VOLTAR</button>
+      <button type="button" id="cio-reference-open" class="cio-header-button">REFERÊNCIA SQL</button>
+      <a class="cio-header-button cio-home-link" href="index.html" aria-label="Retornar à tela inicial">⌂ <span>HOME</span></a>
+    </nav>
   </header>
 
-  <main class="cio-workspace">
-    <aside class="cio-sidebar">
-      <section class="cio-panel cio-mission-panel">
-        <div class="cio-panel-heading"><div><small id="cio-level-kicker">NÍVEL 1 · RECONHECIMENTO DO BANCO</small><h1>MISSÃO ATIVA</h1></div><span id="cio-mission-code">N1 · 01</span></div>
-        <div id="cio-mission-tabs" class="cio-mission-tabs" role="group" aria-label="Etapas do treinamento"></div>
-        <p id="cio-mission-narrative" class="cio-mission-narrative"></p>
-        <h2 id="cio-mission-title"></h2>
-        <p id="cio-mission-description" class="cio-mission-description"></p>
-        <div class="cio-objective-note"><b>OBJETIVO</b><span id="cio-mission-objective"></span></div>
-        <div class="cio-hint-control"><button type="button" id="cio-hint">⌁ SOLICITAR PISTA</button><span id="cio-hint-count">PISTAS 0/3</span></div>
-        <p id="cio-hint-output" class="cio-hint-output" aria-live="polite">Aguardando solicitação do operador.</p>
-      </section>
+  <main id="cio-screen-stack" class="cio-screen-stack">
+    <section id="cio-central-view" class="cio-view cio-central-view" aria-labelledby="cio-central-title">
+      <div class="cio-page-heading">
+        <small>CASN · REGISTRO DE INSTRUÇÃO OPERACIONAL</small>
+        <h1 id="cio-central-title">CENTRAL DO C.I.O.</h1>
+        <p>Selecione um nível de instrução. As ordens e o avanço desta sessão seguem a sequência registrada.</p>
+      </div>
+      <div id="cio-level-list" class="cio-level-list" aria-label="Níveis de instrução"></div>
+      <div class="cio-central-footer"><span class="cio-status-legend"><i class="available"></i> DISPONÍVEL <i class="progress"></i> EM ANDAMENTO <i class="complete"></i> CONCLUÍDO <i class="locked"></i> BLOQUEADO</span><span>PROGRESSO VÁLIDO NESTA SESSÃO</span></div>
+    </section>
 
-      <section class="cio-panel cio-explorer-panel" aria-labelledby="cio-explorer-title">
-        <div class="cio-panel-heading"><div><small>BASE LOCAL · SOMENTE C.I.O.</small><h2 id="cio-explorer-title">EXPLORADOR</h2></div><span id="cio-table-count">01 TABELA</span></div>
-        <div id="cio-tables" class="cio-tables"></div>
-        <p class="cio-sidebar-note">Base instrucional local do SIGA. O botão reinicia os dados desta ordem; o progresso vale somente nesta sessão.</p>
-      </section>
-      <button type="button" id="cio-reset" class="cio-reset-button">↺ REINICIAR ORDEM N1 · 01</button>
-    </aside>
+    <section id="cio-level-view" class="cio-view cio-level-view" aria-labelledby="cio-level-title" hidden>
+      <div class="cio-page-heading cio-level-heading">
+        <small id="cio-level-record">REGISTRO DE INSTRUÇÃO · NÍVEL</small>
+        <h1 id="cio-level-title"></h1>
+        <p id="cio-level-description"></p>
+        <span id="cio-level-progress" class="cio-level-progress-label"></span>
+      </div>
+      <div id="cio-level-missions" class="cio-level-missions" aria-label="Ordens do nível"></div>
+    </section>
 
-    <section class="cio-main" aria-label="Terminal e avaliação da missão">
-      <section class="cio-panel cio-terminal-panel">
-        <div class="cio-panel-heading"><div><small>CONSOLE DE INSTRUÇÃO</small><h2>TERMINAL SQL</h2></div><span>ALASQL · BANCO ISOLADO</span></div>
-        <div class="cio-editor-toolbar"><span>TERMINAL SIGA · SAÍDA VISUAL LIMITADA A 40 REGISTROS</span><span>CTRL + ENTER PARA EXECUTAR</span></div>
-        <label class="cio-sr-only" for="cio-query">Instrução SQL para a missão selecionada</label>
-        <textarea id="cio-query" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Aguardando instrução do operador…" aria-describedby="cio-query-help"></textarea>
-        <div class="cio-editor-footer"><small id="cio-query-help">Comandos aceitos: SELECT e a alteração autorizada pela missão. DDL, INSERT, DELETE e comandos administrativos bloqueados.</small><button type="button" id="cio-run">▶ EXECUTAR</button></div>
-      </section>
+    <section id="cio-reference-view" class="cio-view cio-reference-view" aria-label="Referência SQL" hidden>
+      <iframe id="cio-reference-frame" title="Material de referência SQL do C.I.O." loading="lazy"></iframe>
+    </section>
 
-      <section class="cio-panel cio-output-panel" aria-live="polite">
-        <div class="cio-panel-heading"><div><small>RETORNO DO SISTEMA</small><h2>RESULTADO DA EXECUÇÃO</h2></div><span id="cio-run-status">AGUARDANDO INSTRUÇÃO</span></div>
-        <div id="cio-output-meta" class="cio-output-meta">A saída tabular ou a mensagem de execução aparecerá neste painel.</div>
-        <div id="cio-output" class="cio-output"><p class="cio-empty">Nenhuma instrução executada nesta sessão.</p></div>
-      </section>
+    <section id="cio-mission-view" class="cio-view cio-mission-view" aria-label="Ambiente de treinamento SQL" hidden>
+      <div class="cio-workspace">
+        <aside class="cio-sidebar">
+          <section class="cio-panel cio-mission-panel">
+            <div class="cio-panel-heading"><div><small id="cio-level-kicker"></small><h1>ORDEM ATIVA</h1></div><span id="cio-mission-code"></span></div>
+            <p id="cio-mission-narrative" class="cio-mission-narrative"></p>
+            <h2 id="cio-mission-title"></h2>
+            <p id="cio-mission-description" class="cio-mission-description"></p>
+            <div class="cio-objective-note"><b>OBJETIVO DA ORDEM</b><span id="cio-mission-objective"></span></div>
+            <div class="cio-hint-control"><button type="button" id="cio-hint">⌁ SOLICITAR PISTA</button><span id="cio-hint-count">PISTAS 0/3</span></div>
+            <p id="cio-hint-output" class="cio-hint-output" aria-live="polite">Aguardando solicitação do operador.</p>
+          </section>
 
-      <section id="cio-evaluation" class="cio-panel cio-evaluation" data-status="idle" aria-live="polite">
-        <div class="cio-evaluation-stamp" aria-hidden="true">!</div>
-        <div><small>AVALIAÇÃO DA ORDEM</small><h2 id="cio-evaluation-title">OBJETIVO NÃO AVALIADO</h2><p id="cio-evaluation-message">Execute uma consulta para verificar o resultado da missão.</p></div>
-      </section>
+          <section class="cio-panel cio-explorer-panel" aria-labelledby="cio-explorer-title">
+            <div class="cio-panel-heading"><div><small>BASE INSTRUCIONAL · SIGA</small><h2 id="cio-explorer-title">ESTRUTURA DISPONÍVEL</h2></div><span id="cio-table-count">00 TABELAS</span></div>
+            <div id="cio-tables" class="cio-tables"></div>
+            <p class="cio-sidebar-note">Identificadores, campos e relações da base desta ordem.</p>
+          </section>
+          <button type="button" id="cio-reset" class="cio-reset-button">↺ REINICIAR ORDEM</button>
+        </aside>
+
+        <section class="cio-main" aria-label="Terminal e avaliação da missão">
+          <section class="cio-panel cio-terminal-panel">
+            <div class="cio-panel-heading"><div><small>CONSOLE DE INSTRUÇÃO</small><h2>TERMINAL SQL</h2></div><span>EXECUÇÃO LOCAL · BASE ISOLADA</span></div>
+            <div class="cio-editor-toolbar"><span>TERMINAL SIGA · SAÍDA VISUAL LIMITADA A 40 REGISTROS</span><span>CTRL + ENTER PARA EXECUTAR</span></div>
+            <label class="cio-sr-only" for="cio-query">Instrução SQL para a missão selecionada</label>
+            <textarea id="cio-query" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Aguardando instrução do operador…" aria-describedby="cio-query-help"></textarea>
+            <div class="cio-editor-footer"><small id="cio-query-help">Comandos SQL autorizados para a ordem atual.</small><button type="button" id="cio-run">▶ EXECUTAR</button></div>
+          </section>
+
+          <section class="cio-panel cio-output-panel" aria-live="polite">
+            <div class="cio-panel-heading"><div><small>RETORNO DO SISTEMA</small><h2>RESULTADO DA EXECUÇÃO</h2></div><span id="cio-run-status">AGUARDANDO INSTRUÇÃO</span></div>
+            <div id="cio-output-meta" class="cio-output-meta">A saída tabular ou a mensagem de execução aparecerá neste painel.</div>
+            <div id="cio-output" class="cio-output"><p class="cio-empty">Nenhuma instrução executada nesta sessão.</p></div>
+          </section>
+
+          <section id="cio-evaluation" class="cio-panel cio-evaluation" data-status="idle" aria-live="polite">
+            <div class="cio-evaluation-stamp" aria-hidden="true">!</div>
+            <div><small>AVALIAÇÃO DA ORDEM</small><h2 id="cio-evaluation-title">OBJETIVO NÃO AVALIADO</h2><p id="cio-evaluation-message">Execute a instrução para verificar o resultado.</p></div>
+          </section>
+
+          <section id="cio-completion" class="cio-panel cio-completion" aria-live="polite" hidden>
+            <div><small>REGISTRO DE INSTRUÇÃO</small><h2 id="cio-completion-title">ORDEM CONCLUÍDA</h2><p id="cio-completion-message"></p></div>
+            <div class="cio-completion-actions">
+              <button type="button" id="cio-next-mission" class="cio-primary-action">PRÓXIMA ORDEM →</button>
+              <button type="button" id="cio-completion-missions" class="cio-secondary-action">LISTA DE ORDENS</button>
+              <button type="button" id="cio-completion-central" class="cio-secondary-action">CENTRAL</button>
+            </div>
+          </section>
+        </section>
+      </div>
     </section>
   </main>
 

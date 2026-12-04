@@ -1,5 +1,6 @@
 /* Navegação estática das lições do C.I.O.; não registra progresso nem executa SQL. */
 (() => {
+  if (new URLSearchParams(window.location.search).has("embedded")) document.body.classList.add("training-embedded");
   const lessons = window.CIOTrainingLessons;
   const tabList = document.getElementById("training-level-tabs");
   const content = document.getElementById("training-lesson-content");

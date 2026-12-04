@@ -90,6 +90,12 @@
 .training-lesson-navigation button:disabled { opacity:.35; }
 .training-footer-classification { color:#68776d; font:7px var(--mono); letter-spacing:.55px; white-space:nowrap; }
 .training-menu-modal { width:min(440px,100%); }
+
+/* The reference runs inside the CIO document; its parent owns navigation. */
+.training-page.training-embedded { height:100%; min-height:0; overflow:hidden; }
+.training-embedded .training-topbar, .training-embedded .training-footer, .training-embedded .training-menu-modal { display:none!important; }
+.training-embedded #training-menu-modal { display:none!important; }
+.training-embedded .training-main { height:100%; min-height:0; padding:8px; }
 .training-menu-actions { display:grid; gap:10px; padding:18px 20px 22px; }
 .training-menu-action { width:100%; display:flex; align-items:center; gap:14px; padding:13px 14px; border:1px solid #58635f; background:#242c30; color:var(--text); text-align:left; text-decoration:none; cursor:pointer; }
 .training-menu-action:hover,.training-menu-action:focus-visible { border-color:var(--green); background:#2d3938; outline:none; }
