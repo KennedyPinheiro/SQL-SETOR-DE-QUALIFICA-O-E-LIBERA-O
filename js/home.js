@@ -47,6 +47,20 @@ if (startScreen && animationsEnabled()) {
     startScreen.classList.add("home-boot");
 }
 
+const finalIntroCard = startScreen?.querySelector(".mode-options > :last-child");
+finalIntroCard?.addEventListener("animationend", event => {
+    if (event.animationName === "card-enter") startScreen.classList.remove("home-boot");
+}, { once: true });
+
+window.addEventListener("sql-settings-changed", event => {
+    if (event.detail?.animations === false) startScreen?.classList.remove("home-boot");
+});
+
+const motionPreference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+motionPreference?.addEventListener?.("change", event => {
+    if (event.matches) startScreen?.classList.remove("home-boot");
+});
+
 /* Seleção explícita de modo e dificuldade no painel de configuração. */
 function updateServiceConfig() {
     serviceModeButtons.forEach(button => {
