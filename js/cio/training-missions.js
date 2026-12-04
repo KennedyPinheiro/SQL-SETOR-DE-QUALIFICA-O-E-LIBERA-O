@@ -35,6 +35,86 @@
   };
   const expectedInvestigation = investigationSeed.pessoal_investigacao.map(([id_doc, nome, patente, setor, situacao, alojamento]) => ({ id_doc, nome, patente, setor, situacao, alojamento }));
   const expectedInvestigationIdentity = expectedInvestigation.map(({ id_doc, nome, patente }) => ({ id_doc, nome, patente }));
+  const analysisSchema = {
+    pessoal_analise: {
+      columns: ["id_doc", "nome", "patente", "setor", "situacao"],
+      description: "Efetivo para levantamentos do Setor de Análise Operacional"
+    }
+  };
+  const analysisSeed = {
+    pessoal_analise: [
+      ["SIGA-5304", "Davi Nobre", "Cabo", "Manutencao", "Ativo"],
+      ["SIGA-5301", "Alana Freitas", "Sargento", "Logistica", "Ativo"],
+      ["SIGA-5307", "Gustavo Paes", "Soldado", "Seguranca", "Ativo"],
+      ["SIGA-5302", "Bruno Leal", "Cabo", "Logistica", "Ativo"],
+      ["SIGA-5308", "Hugo Reis", "Tenente", "Logistica", "Afastado"],
+      ["SIGA-5305", "Elisa Motta", "Sargento", "Logistica", "Ativo"],
+      ["SIGA-5303", "Caio Mendes", "Soldado", "Manutencao", "Afastado"],
+      ["SIGA-5306", "Fabiola Luz", "Tenente", "Suprimentos", "Ativo"]
+    ]
+  };
+  const expectedAnalysis = analysisSeed.pessoal_analise.map(([id_doc, nome, patente, setor, situacao]) => ({ id_doc, nome, patente, setor, situacao }));
+  const expectedAnalysisOrder = [...expectedAnalysis].sort((a, b) => a.setor.localeCompare(b.setor) || a.nome.localeCompare(b.nome));
+  const expectedPriority = [...expectedAnalysis].sort((a, b) => b.id_doc.localeCompare(a.id_doc)).slice(0, 3).map(({ id_doc, nome, patente }) => ({ id_doc, nome, patente }));
+  const expectedSectors = [...new Set(expectedAnalysis.map(row => row.setor))].sort().map(setor => ({ setor }));
+  const sectorCounts = expectedAnalysis.reduce((counts, row) => counts.set(row.setor, (counts.get(row.setor) || 0) + 1), new Map());
+  const expectedReport = [...sectorCounts].filter(([, quantidade]) => quantidade >= 2).sort(([a], [b]) => a.localeCompare(b)).map(([setor, quantidade]) => ({ setor, quantidade }));
+  const relationalSchema = {
+    setores: {
+      columns: ["setor_id", "setor_nome"], primaryKey: "setor_id", foreignKeys: [],
+      description: "Cadastro de setores da inteligência documental",
+      createSql: "CREATE TABLE setores (setor_id INT PRIMARY KEY, setor_nome STRING)"
+    },
+    militares: {
+      columns: ["militar_id", "id_doc", "nome", "patente", "setor_id"], primaryKey: "militar_id",
+      foreignKeys: [{ column: "setor_id", table: "setores", targetColumn: "setor_id" }],
+      description: "Cadastro relacional do efetivo auditado",
+      createSql: "CREATE TABLE militares (militar_id INT PRIMARY KEY, id_doc STRING UNIQUE, nome STRING, patente STRING, setor_id INT, FOREIGN KEY (setor_id) REFERENCES setores(setor_id))"
+    },
+    movimentacoes: {
+      columns: ["movimentacao_id", "militar_id", "data_hora", "registro"], primaryKey: "movimentacao_id",
+      foreignKeys: [{ column: "militar_id", table: "militares", targetColumn: "militar_id" }],
+      description: "Movimentações documentadas; nem todo militar possui registro",
+      createSql: "CREATE TABLE movimentacoes (movimentacao_id INT PRIMARY KEY, militar_id INT, data_hora STRING, registro STRING, FOREIGN KEY (militar_id) REFERENCES militares(militar_id))"
+    }
+  };
+  const relationalSeed = {
+    setores: [[1, "Inteligencia"], [2, "Logistica"], [3, "Arquivo"]],
+    militares: [
+      [6101, "SIGA-6101", "Aline Prado", "Tenente", 1],
+      [6102, "SIGA-6102", "Breno Lins", "Sargento", 1],
+      [6103, "SIGA-6103", "Cecilia Moura", "Cabo", 1],
+      [6104, "SIGA-6104", "Dario Alves", "Sargento", 2],
+      [6105, "SIGA-6105", "Elisa Tavares", "Cabo", 3],
+      [6106, "SIGA-6106", "Fabio Nunes", "Soldado", 3]
+    ],
+    movimentacoes: [
+      [9101, 6101, "2026-11-03 08:15", "Entrada no Portao Norte"],
+      [9102, 6101, "2026-11-03 12:40", "Retorno da vistoria"],
+      [9103, 6102, "2026-11-03 09:05", "Consulta ao arquivo"],
+      [9104, 6104, "2026-11-03 10:20", "Retirada de documento"]
+    ]
+  };
+  const expectedRelational = {
+    setores: relationalSeed.setores.map(([setor_id, setor_nome]) => ({ setor_id, setor_nome })),
+    militares: relationalSeed.militares.map(([militar_id, id_doc, nome, patente, setor_id]) => ({ militar_id, id_doc, nome, patente, setor_id })),
+    movimentacoes: relationalSeed.movimentacoes.map(([movimentacao_id, militar_id, data_hora, registro]) => ({ movimentacao_id, militar_id, data_hora, registro }))
+  };
+  const sectorById = new Map(expectedRelational.setores.map(row => [row.setor_id, row.setor_nome]));
+  const militaryById = new Map(expectedRelational.militares.map(row => [row.militar_id, row]));
+  const expectedConnection = expectedRelational.militares.map(row => ({ id_doc: row.id_doc, nome: row.nome, setor: sectorById.get(row.setor_id) }));
+  const expectedMissing = expectedRelational.militares.filter(row => !expectedRelational.movimentacoes.some(movement => movement.militar_id === row.militar_id)).map(row => ({ id_doc: row.id_doc, nome: row.nome }));
+  const expectedCross = expectedRelational.movimentacoes.map(movement => {
+    const military = militaryById.get(movement.militar_id);
+    return { movimentacao_id: movement.movimentacao_id, id_doc: military.id_doc, militar: military.nome, setor: sectorById.get(military.setor_id), registro: movement.registro };
+  });
+  const movementCounts = expectedRelational.setores.map(sector => ({ setor: sector.setor_nome,
+    quantidade: expectedRelational.movimentacoes.filter(movement => {
+      const military = militaryById.get(movement.militar_id);
+      return military.setor_id === sector.setor_id;
+    }).length
+  })).sort((a, b) => b.quantidade - a.quantidade || a.setor.localeCompare(b.setor));
+  const relationalDefaults = { databaseName: "sql_cio_training_level_4", schema: relationalSchema, seed: relationalSeed, allowedMutations: [], initialSql: "" };
   const missionDefaults = {
     databaseName: "sql_cio_training_level_1",
     schema,
@@ -301,6 +381,110 @@
         "Use AND para a situação obrigatória, OR entre as alternativas e parênteses para agrupá-las.",
         "A situação Ativo deve combinar com o grupo (patente Sargento OR setor Logística)."
       ]
+    },
+    ordenacao: {
+      databaseName: missionDefaults.databaseName,
+      schema: analysisSchema,
+      seed: analysisSeed,
+      allowedMutations: [],
+      initialSql: "",
+      id: "ordenacao",
+      level: 3,
+      levelTitle: "NÍVEL 3 · ANÁLISE E ORGANIZAÇÃO DE DADOS",
+      order: 8,
+      code: "N3 · 01",
+      navLabel: "01 · ORDENAÇÃO",
+      title: "ORDENAÇÃO DO EFETIVO",
+      narrative: "LEVANTAMENTO · SETOR DE ANÁLISE",
+      description: "A equipe precisa comparar o efetivo por setor e localizar nomes dentro de cada grupo.",
+      objective: "Apresente a ficha completa em ordem crescente de setor e, em cada setor, por nome.",
+      evaluation: { type: "query-result", sourceTable: "pessoal_analise", expectedColumns: analysisSchema.pessoal_analise.columns, expectedRows: expectedAnalysisOrder, rowOrderMatters: true,
+        structure: { orderBy: [{ column: "setor", direction: "ASC" }, { column: "nome", direction: "ASC" }] } },
+      feedback: { complete: "Levantamento organizado. Os setores e os nomes seguem a ordem solicitada.", incorrect: "A sequência dos registros não corresponde à ordenação pedida.", incomplete: "A relação precisa incluir todos os campos e registros.", logicIncorrect: "Use ORDER BY setor ASC, nome ASC, nessa sequência." },
+      hints: ["Ordenar muda a sequência da relação, sem remover registros.", "A cláusula ORDER BY aceita ASC para crescente.", "Ordene primeiro por setor e depois por nome: setor ASC, nome ASC."]
+    },
+    prioridade: {
+      databaseName: missionDefaults.databaseName, schema: analysisSchema, seed: analysisSeed, allowedMutations: [], initialSql: "",
+      id: "prioridade", level: 3, levelTitle: "NÍVEL 3 · ANÁLISE E ORGANIZAÇÃO DE DADOS", order: 9, code: "N3 · 02", navLabel: "02 · PRIORIDADE",
+      title: "PRIORIDADE DE CONFERÊNCIA", narrative: "COMUNICAÇÃO INTERNA · ANÁLISE",
+      description: "A conferência começa pelos três identificadores mais recentes do lote, mantendo a ficha resumida.",
+      objective: "Retorne id_doc, nome e patente dos três maiores identificadores, em ordem decrescente.",
+      evaluation: { type: "query-result", sourceTable: "pessoal_analise", expectedColumns: ["id_doc", "nome", "patente"], expectedRows: expectedPriority, rowOrderMatters: true,
+        structure: { orderBy: [{ column: "id_doc", direction: "DESC" }], limit: 3 } },
+      feedback: { complete: "Prioridade definida. A classificação foi aplicada antes do limite de três registros.", incorrect: "A seleção não corresponde aos três primeiros da classificação solicitada.", incomplete: "A saída deve conter exatamente três fichas resumidas.", logicIncorrect: "Combine ORDER BY id_doc DESC com LIMIT 3. LIMIT sozinho não classifica os registros." },
+      hints: ["A quantidade de linhas e o critério de prioridade são coisas diferentes.", "ORDER BY define a classificação; LIMIT restringe quantas linhas retornam.", "Classifique id_doc em DESC e depois limite a saída a três registros."]
+    },
+    distincao: {
+      databaseName: missionDefaults.databaseName, schema: analysisSchema, seed: analysisSeed, allowedMutations: [], initialSql: "",
+      id: "distincao", level: 3, levelTitle: "NÍVEL 3 · ANÁLISE E ORGANIZAÇÃO DE DADOS", order: 10, code: "N3 · 03", navLabel: "03 · DISTINÇÃO",
+      title: "CATEGORIAS EXISTENTES", narrative: "NOTA DE ANÁLISE · EFETIVO",
+      description: "Prepare uma relação das categorias de setor existentes, sem repetir setores que aparecem em várias fichas.",
+      objective: "Apresente somente cada valor distinto da coluna setor.",
+      evaluation: { type: "query-result", sourceTable: "pessoal_analise", expectedColumns: ["setor"], expectedRows: expectedSectors, rowOrderMatters: false,
+        structure: { distinct: true } },
+      feedback: { complete: "Categorias consolidadas. Cada setor aparece uma única vez.", incorrect: "A lista de categorias não corresponde aos valores cadastrados.", incomplete: "A consulta deve retornar somente a coluna setor com todos os valores distintos.", logicIncorrect: "Use SELECT DISTINCT setor para eliminar as repetições da saída." },
+      hints: ["A solicitação é por categorias, não por fichas completas.", "DISTINCT remove valores repetidos do conjunto retornado.", "Selecione apenas setor com DISTINCT; a tabela contém setores repetidos."]
+    },
+    relatorio: {
+      databaseName: missionDefaults.databaseName, schema: analysisSchema, seed: analysisSeed, allowedMutations: [], initialSql: "",
+      id: "relatorio", level: 3, levelTitle: "NÍVEL 3 · ANÁLISE E ORGANIZAÇÃO DE DADOS", order: 11, code: "N3 · 04", navLabel: "04 · RELATÓRIO",
+      title: "EFETIVO POR SETOR", narrative: "RELATÓRIO · SETOR DE ANÁLISE OPERACIONAL",
+      description: "Informe a quantidade de fichas em cada setor e apresente apenas os grupos com pelo menos dois registros.",
+      objective: "Agrupe por setor, conte os registros e mantenha grupos cuja contagem seja maior ou igual a dois.",
+      evaluation: { type: "query-result", sourceTable: "pessoal_analise", expectedColumns: ["setor", "quantidade"], expectedRows: expectedReport, rowOrderMatters: false,
+        structure: { groupBy: ["setor"], countStar: true, having: { operator: ">=", children: [{ aggregate: "COUNT(*)" }, { anyValue: true }] } } },
+      feedback: { complete: "Relatório conferido. Contagens e condição foram aplicadas aos grupos.", incorrect: "Os agrupamentos ou as contagens não correspondem às fichas da base.", incomplete: "O relatório precisa mostrar o setor e sua contagem para todos os grupos elegíveis.", logicIncorrect: "Use COUNT(*), GROUP BY setor e HAVING COUNT(*) >= 2. A condição quantitativa pertence a HAVING." },
+      hints: ["Primeiro reúna as fichas por categoria; depois conte cada grupo.", "GROUP BY agrupa e COUNT(*) conta. HAVING filtra grupos pelo resultado agregado.", "Selecione setor e COUNT(*) AS quantidade, agrupe por setor e aplique HAVING COUNT(*) >= 2."]
+    },
+    conexao: {
+      ...relationalDefaults,
+      id: "conexao", level: 4, levelTitle: "NÍVEL 4 · RELACIONAMENTO ENTRE TABELAS", order: 12, code: "N4 · 01", navLabel: "01 · CONEXÃO",
+      title: "CADASTRO POR SETOR", narrative: "ORDEM DE AUDITORIA · INTELIGÊNCIA DOCUMENTAL",
+      description: "Reconstrua a lotação atual relacionando o cadastro de militares ao cadastro de setores.",
+      objective: "Apresente id_doc, nome e setor_nome de cada militar com setor correspondente.",
+      evaluation: { type: "query-result", sourceTable: "militares", expectedColumns: ["id_doc", "nome", "setor"], expectedRows: expectedConnection, rowOrderMatters: false,
+        structure: { joinCount: 1, joins: [{ table: "setores", mode: "INNER", left: { table: "militares", column: "setor_id" }, right: { table: "setores", column: "setor_id" } }] } },
+      feedback: { complete: "Cadastro relacionado. Os militares foram associados aos setores pelo identificador comum.", incorrect: "Os registros ou a lotação retornada não correspondem ao cadastro relacional.", incomplete: "A consulta precisa apresentar todos os militares e o setor relacionado.", logicIncorrect: "Relacione militares e setores com INNER JOIN e ON militares.setor_id = setores.setor_id." },
+      hints: ["As tabelas guardam dados complementares e compartilham uma chave de setor.", "INNER JOIN combina linhas que satisfazem uma condição ON.", "Use militares.setor_id = setores.setor_id; selecione o identificador, o nome e o setor."]
+    },
+    registros_ausentes: {
+      ...relationalDefaults,
+      id: "registros_ausentes", level: 4, levelTitle: "NÍVEL 4 · RELACIONAMENTO ENTRE TABELAS", order: 13, code: "N4 · 02", navLabel: "02 · REGISTROS AUSENTES",
+      title: "MILITARES SEM MOVIMENTAÇÃO", narrative: "NOTA DE CONFERÊNCIA · ARQUIVO CENTRAL",
+      description: "A auditoria procura militares sem qualquer movimentação registrada no período documental.",
+      objective: "Retorne id_doc e nome somente de militares sem correspondência em movimentacoes.",
+      evaluation: { type: "query-result", sourceTable: "militares", expectedColumns: ["id_doc", "nome"], expectedRows: expectedMissing, rowOrderMatters: false,
+        structure: { joinCount: 1, joins: [{ table: "movimentacoes", mode: "LEFT", left: { table: "militares", column: "militar_id" }, right: { table: "movimentacoes", column: "militar_id" } }], nullCheck: { table: "movimentacoes", column: "movimentacao_id" } } },
+      feedback: { complete: "Conferência concluída. Os militares sem movimentações foram preservados e identificados por NULL.", incorrect: "A relação de ausentes não corresponde aos registros existentes.", incomplete: "A lista deve conter todos e somente os militares sem movimentação.", logicIncorrect: "Use LEFT JOIN de militares para movimentacoes e filtre movimentacoes.movimentacao_id IS NULL." },
+      hints: ["A tabela principal precisa manter cada militar, mesmo quando não houver linha correspondente.", "LEFT JOIN preserva a tabela à esquerda; os campos sem correspondência ficam NULL.", "Relacione militar_id e selecione os casos em que movimentacao_id IS NULL."]
+    },
+    investigacao_cruzada: {
+      ...relationalDefaults,
+      id: "investigacao_cruzada", level: 4, levelTitle: "NÍVEL 4 · RELACIONAMENTO ENTRE TABELAS", order: 14, code: "N4 · 03", navLabel: "03 · INVESTIGAÇÃO CRUZADA",
+      title: "RECONSTRUÇÃO DE MOVIMENTAÇÃO", narrative: "DOSSIÊ · INTELIGÊNCIA DOCUMENTAL",
+      description: "Reconstrua cada movimentação com o documento do militar e seu setor de lotação.",
+      objective: "Apresente movimentacao_id, id_doc, nome, setor_nome e registro de cada movimentação.",
+      evaluation: { type: "query-result", sourceTable: "movimentacoes", expectedColumns: ["movimentacao_id", "id_doc", "militar", "setor", "registro"], expectedRows: expectedCross, rowOrderMatters: false,
+        structure: { joinCount: 2, joins: [
+          { table: "militares", mode: "INNER", left: { table: "movimentacoes", column: "militar_id" }, right: { table: "militares", column: "militar_id" } },
+          { table: "setores", mode: "INNER", left: { table: "militares", column: "setor_id" }, right: { table: "setores", column: "setor_id" } }
+        ] } },
+      feedback: { complete: "Movimentações reconstruídas. Os dois relacionamentos encadeados foram aplicados.", incorrect: "As fichas reconstruídas não correspondem às movimentações e lotações cadastradas.", incomplete: "A saída precisa incluir todas as movimentações, militares e setores relacionados.", logicIncorrect: "Encadeie movimentacoes → militares por militar_id e militares → setores por setor_id." },
+      hints: ["Cada movimentação aponta para um militar, e cada militar aponta para um setor.", "Use dois JOINs com aliases; qualifique colunas que aparecem em mais de uma tabela.", "Una movimentacoes.militar_id a militares.militar_id e militares.setor_id a setores.setor_id."]
+    },
+    relatorio_integrado: {
+      ...relationalDefaults,
+      id: "relatorio_integrado", level: 4, levelTitle: "NÍVEL 4 · RELACIONAMENTO ENTRE TABELAS", order: 15, code: "N4 · 04", navLabel: "04 · RELATÓRIO INTEGRADO",
+      title: "MOVIMENTAÇÕES POR SETOR", narrative: "RELATÓRIO FINAL · INTELIGÊNCIA DOCUMENTAL",
+      description: "Consolide o volume de movimentações por setor, inclusive setores sem nenhum registro.",
+      objective: "Apresente setor e quantidade de movimentações em ordem decrescente de quantidade.",
+      evaluation: { type: "query-result", sourceTable: "setores", expectedColumns: ["setor", "quantidade"], expectedRows: movementCounts, rowOrderMatters: true,
+        structure: { joinCount: 2, joins: [
+          { table: "militares", mode: "LEFT", left: { table: "setores", column: "setor_id" }, right: { table: "militares", column: "setor_id" } },
+          { table: "movimentacoes", mode: "LEFT", left: { table: "militares", column: "militar_id" }, right: { table: "movimentacoes", column: "militar_id" } }
+        ], groupBy: ["setor_nome"], countColumn: { table: "movimentacoes", column: "movimentacao_id" }, orderBy: [{ column: "quantidade", direction: "DESC" }] } },
+      feedback: { complete: "Relatório integrado conferido. A contagem preserva setores sem movimentações e respeita a ordenação.", incorrect: "Os agrupamentos ou as quantidades não correspondem às movimentações relacionadas.", incomplete: "O relatório precisa exibir cada setor com sua contagem, inclusive zero.", logicIncorrect: "Relacione setores, militares e movimentacoes, agrupe por setor_nome e conte movimentacao_id em ordem decrescente." },
+      hints: ["O relatório começa pelos setores para manter também categorias sem movimentações.", "Encadeie LEFT JOINs, use COUNT(coluna) e GROUP BY; ORDER BY organiza as contagens.", "Conte movimentacoes.movimentacao_id por setor_nome e ordene o alias quantidade em DESC."]
     }
   };
 
@@ -314,12 +498,27 @@
     Object.freeze(table);
   });
   Object.freeze(investigationSchema);
+  Object.values(analysisSchema).forEach(table => { Object.freeze(table.columns); Object.freeze(table); });
+  Object.freeze(analysisSchema);
+  Object.values(relationalSchema).forEach(table => {
+    Object.freeze(table.columns);
+    table.foreignKeys.forEach(Object.freeze);
+    Object.freeze(table.foreignKeys);
+    Object.freeze(table);
+  });
+  Object.freeze(relationalSchema);
   seed.pessoal.forEach(Object.freeze);
   Object.freeze(seed.pessoal);
   Object.freeze(seed);
   Object.values(investigationSeed).forEach(rows => rows.forEach(Object.freeze));
   Object.values(investigationSeed).forEach(Object.freeze);
   Object.freeze(investigationSeed);
+  Object.values(analysisSeed).forEach(rows => rows.forEach(Object.freeze));
+  Object.values(analysisSeed).forEach(Object.freeze);
+  Object.freeze(analysisSeed);
+  Object.values(relationalSeed).forEach(rows => rows.forEach(Object.freeze));
+  Object.values(relationalSeed).forEach(Object.freeze);
+  Object.freeze(relationalSeed);
   function freezeDeep(value) {
     if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
     Object.values(value).forEach(freezeDeep);

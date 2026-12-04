@@ -69,7 +69,11 @@
       count.textContent = `${String(table.rows).padStart(2, "0")} LINHAS`;
       title.append(name, count);
       const description = document.createElement("p");
-      description.textContent = table.description;
+      const relationships = [
+        table.primaryKey ? `PK ${table.primaryKey}` : "",
+        ...table.foreignKeys.map(key => `FK ${key.column} → ${key.table}.${key.targetColumn}`)
+      ].filter(Boolean).join(" · ");
+      description.textContent = relationships ? `${table.description} · ${relationships}` : table.description;
       const columns = document.createElement("div");
       columns.className = "cio-column-list";
       table.columns.forEach(columnName => {

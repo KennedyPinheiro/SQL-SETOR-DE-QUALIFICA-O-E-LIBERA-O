@@ -50,7 +50,7 @@
     });
     Object.entries(definition.schema).forEach(([tableName, schema]) => {
       const columns = schema.columns.map(column => `[${column}] STRING`).join(", ");
-      database.exec(`CREATE TABLE [${tableName}] (${columns})`);
+      database.exec(schema.createSql || `CREATE TABLE [${tableName}] (${columns})`);
       const placeholders = schema.columns.map(() => "?").join(", ");
       definition.seed[tableName].forEach(row => database.exec(`INSERT INTO [${tableName}] VALUES (${placeholders})`, [...row]));
     });
@@ -76,6 +76,8 @@
       name,
       columns: [...schema.columns],
       description: schema.description,
+      primaryKey: schema.primaryKey || null,
+      foreignKeys: (schema.foreignKeys || []).map(key => ({ ...key })),
       rows: database.tables[name]?.data?.length ?? 0,
       sample: getSnapshot(missionId, name).slice(0, 3)
     }));

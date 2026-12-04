@@ -29,6 +29,8 @@ check("Nível 1 abre somente a missão 01", () => {
   assert.equal(progression.getState("identificacao"), "locked");
   assert.equal(progression.getState("localizacao"), "locked");
   assert.equal(progression.getState("triagem"), "locked");
+  assert.equal(progression.getState("ordenacao"), "locked");
+  assert.equal(progression.getState("conexao"), "locked");
   assert.equal(missions.reconhecimento.initialSql, "", "the editor must not reveal the full answer");
   assert.equal(progression.markComplete("localizacao"), false);
 });
@@ -127,20 +129,144 @@ check("missão N2-04 avalia precedência e exige agrupamento lógico", () => {
   assert.equal(progression.getState("cruzamento_criterios"), "complete");
 });
 
-check("progressão e repetição não liberam etapas indevidas", () => {
+check("N3 ordena em múltiplas colunas e rejeita a sequência errada", () => {
+  const mission = missions.ordenacao;
+  const sorted = runMission(mission.id, "SELECT * FROM pessoal_analise ORDER BY setor ASC, nome ASC");
+  const descending = runMission(mission.id, "SELECT * FROM pessoal_analise ORDER BY setor DESC, nome DESC");
+  assert.equal(sorted.assessment.status, "complete");
+  assert.equal(descending.assessment.status, "logic_incorrect");
+  assert.deepEqual(Array.from(sorted.result, row => row.id_doc), ["SIGA-5301", "SIGA-5302", "SIGA-5305", "SIGA-5308", "SIGA-5303", "SIGA-5304", "SIGA-5307", "SIGA-5306"]);
+  progression.recordAssessment(mission.id, sorted.assessment.status);
+  assert.equal(progression.getState("prioridade"), "available");
+});
+
+check("N3 limita após ordenar e distingue LIMIT de filtro", () => {
+  const mission = missions.prioridade;
+  const correct = runMission(mission.id, "SELECT id_doc, nome, patente FROM pessoal_analise ORDER BY id_doc DESC LIMIT 3");
+  const noLimit = runMission(mission.id, "SELECT id_doc, nome, patente FROM pessoal_analise ORDER BY id_doc DESC");
+  const onlyLimit = runMission(mission.id, "SELECT id_doc, nome, patente FROM pessoal_analise LIMIT 3");
+  assert.equal(correct.assessment.status, "complete");
+  assert.equal(correct.result.length, 3);
+  assert.equal(noLimit.assessment.status, "logic_incorrect");
+  assert.equal(onlyLimit.assessment.status, "logic_incorrect");
+  progression.recordAssessment(mission.id, correct.assessment.status);
+  assert.equal(progression.getState("distincao"), "available");
+});
+
+check("N3 DISTINCT retorna cada setor repetido uma vez", () => {
+  const mission = missions.distincao;
+  const correct = runMission(mission.id, "SELECT DISTINCT setor FROM pessoal_analise");
+  const repeated = runMission(mission.id, "SELECT setor FROM pessoal_analise");
+  assert.equal(correct.result.length, 4);
+  assert.equal(correct.assessment.status, "complete");
+  assert.equal(repeated.assessment.status, "logic_incorrect");
+  progression.recordAssessment(mission.id, correct.assessment.status);
+  assert.equal(progression.getState("relatorio"), "available");
+});
+
+check("N3 COUNT, GROUP BY e HAVING avaliam grupos e contagens", () => {
+  const mission = missions.relatorio;
+  const correct = runMission(mission.id, "SELECT setor, COUNT(*) AS quantidade FROM pessoal_analise GROUP BY setor HAVING COUNT(*) >= 2 ORDER BY setor");
+  const equivalent = runMission(mission.id, "SELECT p.setor AS setor, COUNT(*) AS quantidade FROM pessoal_analise AS p GROUP BY p.setor HAVING COUNT(*) >= 2 ORDER BY p.setor ASC");
+  const whereInstead = runMission(mission.id, "SELECT setor, COUNT(*) AS quantidade FROM pessoal_analise WHERE setor = 'Logistica' GROUP BY setor");
+  const missingGroup = runMission(mission.id, "SELECT setor, COUNT(*) AS quantidade FROM pessoal_analise GROUP BY nome HAVING COUNT(*) >= 2");
+  const wrongCounts = runMission(mission.id, "SELECT setor, COUNT(*) + 1 AS quantidade FROM pessoal_analise GROUP BY setor HAVING COUNT(*) >= 2");
+  const wrongThreshold = runMission(mission.id, "SELECT setor, COUNT(*) AS quantidade FROM pessoal_analise GROUP BY setor HAVING COUNT(*) >= 1");
+  assert.equal(correct.assessment.status, "complete");
+  assert.equal(equivalent.assessment.status, "complete", "qualified columns and explicit aliases retain equivalent results");
+  assert.deepEqual(Array.from(correct.result, row => [row.setor, row.quantidade]), [["Logistica", 4], ["Manutencao", 2]]);
+  assert.equal(whereInstead.assessment.status, "logic_incorrect");
+  assert.equal(missingGroup.assessment.status, "logic_incorrect");
+  assert.equal(wrongCounts.assessment.status, "logic_incorrect");
+  assert.equal(wrongThreshold.assessment.status, "incorrect");
+  progression.recordAssessment(mission.id, correct.assessment.status);
+  assert.equal(progression.getState("relatorio"), "complete");
+});
+
+check("N4-01 INNER JOIN relaciona militar e setor e rejeita chave errada", () => {
+  const mission = missions.conexao;
+  assert.equal(progression.getState(mission.id), "available");
+  const correct = runMission(mission.id, "SELECT m.id_doc, m.nome, s.setor_nome AS setor FROM militares AS m INNER JOIN setores AS s ON m.setor_id = s.setor_id");
+  const wrongRelationship = runMission(mission.id, "SELECT m.id_doc, m.nome, s.setor_nome AS setor FROM militares AS m INNER JOIN setores AS s ON m.militar_id = s.setor_id");
+  assert.equal(correct.assessment.status, "complete");
+  assert.equal(correct.result.length, 6);
+  assert.equal(wrongRelationship.assessment.status, "logic_incorrect");
+  progression.recordAssessment(mission.id, correct.assessment.status);
+  assert.equal(progression.getState("registros_ausentes"), "available");
+});
+
+check("N4-02 LEFT JOIN encontra NULLs e rejeita INNER JOIN", () => {
+  const mission = missions.registros_ausentes;
+  const correct = runMission(mission.id, "SELECT m.id_doc, m.nome FROM militares m LEFT JOIN movimentacoes v ON m.militar_id = v.militar_id WHERE v.movimentacao_id IS NULL");
+  const inner = runMission(mission.id, "SELECT m.id_doc, m.nome FROM militares m INNER JOIN movimentacoes v ON m.militar_id = v.militar_id WHERE v.movimentacao_id IS NULL");
+  const noNullFilter = runMission(mission.id, "SELECT m.id_doc, m.nome FROM militares m LEFT JOIN movimentacoes v ON m.militar_id = v.militar_id");
+  assert.equal(correct.assessment.status, "complete");
+  assert.equal(correct.result.length, 3);
+  assert.equal(inner.assessment.status, "logic_incorrect");
+  assert.equal(inner.result.length, 0);
+  assert.equal(noNullFilter.assessment.status, "logic_incorrect");
+  progression.recordAssessment(mission.id, correct.assessment.status);
+  assert.equal(progression.getState("investigacao_cruzada"), "available");
+});
+
+check("N4-03 encadeia três tabelas, aceita aliases e preserva duplicatas legítimas", () => {
+  const mission = missions.investigacao_cruzada;
+  const correct = runMission(mission.id, "SELECT v.movimentacao_id, m.id_doc, m.nome AS militar, s.setor_nome AS setor, v.registro FROM movimentacoes v INNER JOIN militares m ON v.militar_id = m.militar_id INNER JOIN setores s ON m.setor_id = s.setor_id");
+  const missingSector = runMission(mission.id, "SELECT v.movimentacao_id, m.id_doc, m.nome AS militar, m.setor_id AS setor, v.registro FROM movimentacoes v INNER JOIN militares m ON v.militar_id = m.militar_id");
+  assert.equal(correct.assessment.status, "complete");
+  assert.equal(correct.result.length, 4);
+  assert.equal(correct.result.filter(row => row.id_doc === "SIGA-6101").length, 2);
+  assert.equal(missingSector.assessment.status, "logic_incorrect");
+  progression.recordAssessment(mission.id, correct.assessment.status);
+  assert.equal(progression.getState("relatorio_integrado"), "available");
+});
+
+check("N4-04 agrupa contagens de JOIN, ordena e inclui setores com zero", () => {
+  const mission = missions.relatorio_integrado;
+  const correct = runMission(mission.id, "SELECT s.setor_nome AS setor, COUNT(v.movimentacao_id) AS quantidade FROM setores s LEFT JOIN militares m ON s.setor_id = m.setor_id LEFT JOIN movimentacoes v ON m.militar_id = v.militar_id GROUP BY s.setor_nome ORDER BY quantidade DESC");
+  const wrongCount = runMission(mission.id, "SELECT s.setor_nome AS setor, COUNT(*) AS quantidade FROM setores s LEFT JOIN militares m ON s.setor_id = m.setor_id LEFT JOIN movimentacoes v ON m.militar_id = v.militar_id GROUP BY s.setor_nome ORDER BY quantidade DESC");
+  const omittedJoin = runMission(mission.id, "SELECT s.setor_nome AS setor, COUNT(v.movimentacao_id) AS quantidade FROM setores s LEFT JOIN militares m ON s.setor_id = m.setor_id LEFT JOIN movimentacoes v ON s.setor_id = v.movimentacao_id GROUP BY s.setor_nome ORDER BY quantidade DESC");
+  assert.equal(correct.assessment.status, "complete");
+  assert.deepEqual(Array.from(correct.result, row => [row.setor, row.quantidade]), [["Inteligencia", 3], ["Logistica", 1], ["Arquivo", 0]]);
+  assert.equal(wrongCount.assessment.status, "logic_incorrect");
+  assert.equal(omittedJoin.assessment.status, "logic_incorrect");
+  progression.recordAssessment(mission.id, correct.assessment.status);
+  assert.equal(progression.getState(mission.id), "complete");
+});
+
+check("AlaSQL 4.23.5 aplica chaves primárias e estrangeiras no banco N4", () => {
+  const db = database.getDatabase("conexao");
+  assert.notEqual(db, database.getDatabase("reconhecimento"), "the relational level has its own training database");
+  assert.deepEqual(JSON.parse(JSON.stringify(database.getTableMetadata("conexao").map(table => [table.name, table.primaryKey]))), [
+    ["setores", "setor_id"], ["militares", "militar_id"], ["movimentacoes", "movimentacao_id"]
+  ]);
+  assert.throws(() => db.exec("INSERT INTO militares VALUES (6199, 'SIGA-6199', 'Teste', 'Cabo', 999)"), /Foreign key/);
+  assert.throws(() => db.exec("INSERT INTO movimentacoes VALUES (9199, 999, '2026-11-04 09:00', 'Teste')"), /Foreign key/);
+  assert.throws(() => db.exec("INSERT INTO setores VALUES (1, 'Duplicado')"), /PRIMARY KEY|unique|already exists/i);
+  db.exec("INSERT INTO militares VALUES (6198, 'SIGA-6198', 'Teste nulo', 'Cabo', NULL)");
+  db.exec("DELETE FROM setores WHERE setor_id = 1");
+  assert.equal(db.exec("SELECT * FROM militares WHERE setor_id = 1").length, 3, "AlaSQL permits deleting a referenced parent, so a foreign key is not a full referential-action engine");
+  database.resetMission("conexao");
+  assert.equal(database.getSnapshot("conexao", "militares").length, 6);
+  assert.equal(progression.getState("conexao"), "complete", "resetting relational data does not erase prior mission completion");
+});
+
+check("progressão, repetição e reinicialização preservam a sequência dos quatro níveis", () => {
   const states = () => Array.from(progression.snapshot(), item => item.state);
-  assert.deepEqual(states(), ["complete", "complete", "complete", "complete", "complete", "complete", "complete"]);
+  assert.deepEqual(states(), Array(15).fill("complete"));
   assert.equal(progression.markComplete("reconhecimento"), true);
-  assert.deepEqual(states(), ["complete", "complete", "complete", "complete", "complete", "complete", "complete"]);
+  assert.deepEqual(states(), Array(15).fill("complete"));
+  progression.resetFrom("conexao");
+  assert.deepEqual(states(), [...Array(11).fill("complete"), "available", ...Array(3).fill("locked")]);
   progression.resetFrom("investigacao_alternativa");
-  assert.deepEqual(states(), ["complete", "complete", "complete", "complete", "complete", "available", "locked"]);
+  assert.deepEqual(states(), ["complete", "complete", "complete", "complete", "complete", "available", ...Array(9).fill("locked")]);
   progression.resetFrom("identificacao");
-  assert.deepEqual(states(), ["complete", "available", "locked", "locked", "locked", "locked", "locked"]);
+  assert.deepEqual(states(), ["complete", "available", ...Array(13).fill("locked")]);
   assert.equal(progression.recordAssessment("triagem", "complete"), false);
 });
 
 check("dicas avançam gradualmente e param no limite", () => {
-  ["localizacao", "triagem", "dupla_condicao", "investigacao_alternativa", "cruzamento_criterios"].forEach(missionId => {
+  ["localizacao", "triagem", "dupla_condicao", "investigacao_alternativa", "cruzamento_criterios", "ordenacao", "prioridade", "distincao", "relatorio", "conexao", "registros_ausentes", "investigacao_cruzada", "relatorio_integrado"].forEach(missionId => {
     hints.reset(missionId);
     assert.equal(hints.next(missionId).used, 1);
     assert.equal(hints.next(missionId).used, 2);
@@ -164,6 +290,7 @@ check("reiniciar a base restaura dados e mantém a base compartilhada entre as e
   assert.equal(database.getSnapshot("identificacao", "pessoal")[0].nome, "Helena Duarte");
   assert.equal(database.getInitialSnapshot("localizacao").pessoal.length, 5);
   assert.equal(database.getSnapshot("triagem", "pessoal_investigacao").length, 6);
+  assert.equal(database.getSnapshot("ordenacao", "pessoal_analise").length, 8);
 });
 
 check("sintaxe quebrada, múltiplas instruções, subconsulta e tabela externa são recusadas", () => {

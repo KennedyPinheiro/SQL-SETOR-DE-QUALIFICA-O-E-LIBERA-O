@@ -4,7 +4,7 @@
   const allowedOperators = new Set(["=", "!=", "<>", ">", ">=", "<", "<=", "AND", "OR", "NOT", "IN", "NOT IN", "LIKE", "NOT LIKE", "IS", "IS NOT", "+", "-", "*", "/", "%"]);
   const allowedAstKeys = new Set([
     "columns", "distinct", "from", "where", "order", "limit", "offset", "group", "having", "joins",
-    "table", "as", "tableid", "joinmode", "on", "expression", "columnid", "over",
+    "table", "as", "tableid", "joinmode", "on", "expression", "columnid", "over", "aggregatorid",
     "left", "op", "right", "value", "direction", "into", "values", "databaseid", "column"
   ]);
   const maxSqlLength = 1200;
@@ -213,6 +213,11 @@
     const current = unwrapGroup(node);
     if (!current || typeof current !== "object") return false;
     if (shape.predicate) return matchesPredicate(current, shape.predicate);
+    if (shape.aggregate === "COUNT(*)") return String(current.aggregatorid || "").toUpperCase() === "COUNT"
+      && String(current.expression?.columnid || "") === "*";
+    if (shape.anyValue) return literalValue(current) !== undefined;
+    if (Object.hasOwn(shape, "value")) return literalValue(current) === shape.value;
+    if (shape.column) return matchesColumn(current, shape.column);
     const operator = String(shape.operator || "").toUpperCase();
     if (String(current.op || "").toUpperCase() !== operator || !Array.isArray(shape.children) || shape.children.length !== 2) return false;
     return (matchesShape(current.left, shape.children[0]) && matchesShape(current.right, shape.children[1]))
@@ -224,6 +229,69 @@
     if (!current || typeof current !== "object") return false;
     if (matchesShape(current, shape)) return true;
     return Object.values(current).some(value => containsShape(value, shape));
+  }
+
+  function matchesColumn(node, name) {
+    const current = unwrapGroup(node);
+    return String(current?.columnid || "").toLowerCase() === name;
+  }
+
+  function hasCountStar(columns) {
+    return columns.some(column => String(column?.aggregatorid || "").toUpperCase() === "COUNT"
+      && String(column.expression?.columnid || "") === "*");
+  }
+
+  function sourceTableForColumn(node, sources, schema) {
+    const column = String(node?.columnid || "").toLowerCase();
+    if (!column) return null;
+    if (node.tableid) return sources.find(source => source.alias === String(node.tableid).toLowerCase())?.name || null;
+    const matches = sources.filter(source => schema[source.name].columns.includes(column));
+    return matches.length === 1 ? matches[0].name : null;
+  }
+
+  function matchesJoin(join, required, sources, schema) {
+    if (String(join.joinmode || "").toUpperCase() !== required.mode
+      || String(join.table?.tableid || "").toLowerCase() !== required.table) return false;
+    const on = unwrapGroup(join.on);
+    if (String(on?.op || "").toUpperCase() !== "=") return false;
+    const matches = (node, expected) => sourceTableForColumn(node, sources, schema) === expected.table
+      && String(node?.columnid || "").toLowerCase() === expected.column;
+    return (matches(on.left, required.left) && matches(on.right, required.right))
+      || (matches(on.left, required.right) && matches(on.right, required.left));
+  }
+
+  function hasNullCheck(node, table, column, sources, schema) {
+    if (Array.isArray(node)) return node.some(item => hasNullCheck(item, table, column, sources, schema));
+    if (!node || typeof node !== "object") return false;
+    const current = unwrapGroup(node);
+    if (String(current?.op || "").toUpperCase() === "IS") {
+      const check = candidate => sourceTableForColumn(candidate, sources, schema) === table
+        && String(candidate?.columnid || "").toLowerCase() === column;
+      if ((check(current.left) && current.right && Object.hasOwn(current.right, "value") && current.right.value === undefined)
+        || (check(current.right) && current.left && Object.hasOwn(current.left, "value") && current.left.value === undefined)) return true;
+    }
+    return Object.values(current || {}).some(value => hasNullCheck(value, table, column, sources, schema));
+  }
+
+  function structureMatches(statement, structure) {
+    if (!structure) return true;
+    if (structure.orderBy && (!Array.isArray(statement.order) || statement.order.length !== structure.orderBy.length
+      || !structure.orderBy.every((expected, index) => matchesColumn(statement.order[index]?.expression, expected.column)
+        && String(statement.order[index]?.direction || "ASC").toUpperCase() === expected.direction))) return false;
+    if (structure.limit !== undefined && Number(statement.limit?.value) !== structure.limit) return false;
+    if (structure.distinct && statement.distinct !== true) return false;
+    if (structure.groupBy && (!Array.isArray(statement.group) || statement.group.length !== structure.groupBy.length
+      || !structure.groupBy.every((column, index) => matchesColumn(statement.group[index], column)))) return false;
+    if (structure.countStar && !hasCountStar(statement.columns)) return false;
+    if (structure.countColumn && !statement.columns.some(column => String(column?.aggregatorid || "").toUpperCase() === "COUNT"
+      && String(column.expression?.columnid || "").toLowerCase() === structure.countColumn.column
+      && sourceTableForColumn(column.expression, structure.sources, structure.schema) === structure.countColumn.table)) return false;
+    if (structure.having && (!statement.having || statement.where
+      || !matchesShape(statement.having, structure.having))) return false;
+    if (structure.joinCount !== undefined && (statement.joins || []).length !== structure.joinCount) return false;
+    if (structure.joins && !structure.joins.every(required => (statement.joins || []).some(join => matchesJoin(join, required, structure.sources, structure.schema)))) return false;
+    if (structure.nullCheck && !hasNullCheck(statement.where, structure.nullCheck.table, structure.nullCheck.column, structure.sources, structure.schema)) return false;
+    return true;
   }
 
   function evaluate(missionId, validated, result) {
@@ -244,6 +312,15 @@
     if (logic && (logic.requireOperators?.some(operator => !containsOperator(expression, operator))
       || logic.forbidOperators?.some(operator => containsOperator(expression, operator))
       || (logic.requiredShape && !containsShape(expression, logic.requiredShape)))) {
+      return { status: "logic_incorrect", message: mission.feedback.logicIncorrect };
+    }
+
+    const structure = mission.evaluation.structure && {
+      ...mission.evaluation.structure,
+      sources: validated.sources,
+      schema: mission.schema
+    };
+    if (!structureMatches(validated.statement, structure)) {
       return { status: "logic_incorrect", message: mission.feedback.logicIncorrect };
     }
 
