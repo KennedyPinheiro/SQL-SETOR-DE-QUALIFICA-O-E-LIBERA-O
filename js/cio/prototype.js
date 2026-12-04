@@ -235,8 +235,13 @@
       database.inspectIntegrity(activeMission, before);
       const result = db.exec(validated.sql);
       const after = database.getCurrentSnapshot(activeMission);
+      if (validated.kind === "SELECT") database.inspectIntegrity(activeMission, after);
+      else database.recordMutation(activeMission, validated, before, after);
       const integrityViolation = database.inspectIntegrity(activeMission, after);
-      const assessment = evaluator.evaluate(activeMission, validated, result, { initial: database.getInitialSnapshot(activeMission), before, after, integrityViolation });
+      const assessment = evaluator.evaluate(activeMission, validated, result, {
+        initial: database.getInitialSnapshot(activeMission), before, after, integrityViolation,
+        mutationHistory: database.getMutationHistory(activeMission)
+      });
       if (sequence !== executionSequence) return;
       elements.runStatus.textContent = `${validated.kind} · CONCLUÍDO`;
       elements.outputMeta.textContent = Array.isArray(result) ? `${result.length} registro(s) retornado(s).` : "Instrução aceita pelo banco de treinamento.";
@@ -248,6 +253,12 @@
       }
       renderTables();
     } catch (error) {
+      if (validated.allowed && validated.kind !== "SELECT") {
+        try {
+          const after = database.getCurrentSnapshot(activeMission);
+          database.recordMutation(activeMission, validated, before, after, true);
+        } catch (_) { /* Preserve the original SQL execution error for the operator. */ }
+      }
       if (sequence !== executionSequence) return;
       elements.runStatus.textContent = "FALHA NA EXECUÇÃO";
       elements.outputMeta.textContent = "O AlaSQL recusou a instrução durante a execução.";

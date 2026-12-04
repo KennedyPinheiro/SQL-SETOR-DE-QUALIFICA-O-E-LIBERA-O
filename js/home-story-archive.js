@@ -106,7 +106,7 @@
     render();
     modal.classList.add("open");
     modal.setAttribute("aria-hidden", "false");
-    modal.querySelector("[data-installation-close]").focus();
+    modal.querySelector("[data-insta llation-close]").focus();
   }
 
   function close() {

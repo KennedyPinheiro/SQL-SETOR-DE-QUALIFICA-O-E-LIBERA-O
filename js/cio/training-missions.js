@@ -115,6 +115,19 @@
     }).length
   })).sort((a, b) => b.quantidade - a.quantidade || a.setor.localeCompare(b.setor));
   const relationalDefaults = { databaseName: "sql_cio_training_level_4", schema: relationalSchema, seed: relationalSeed, allowedMutations: [], initialSql: "" };
+  const reportTableSchema = {
+    ...relationalSchema,
+    arquivo_movimentacoes: {
+      columns: ["movimentacao_id", "id_doc", "nome", "setor", "registro"], primaryKey: "movimentacao_id", foreignKeys: [],
+      description: "Destino do arquivo consolidado desta missão",
+      createSql: "CREATE TABLE arquivo_movimentacoes (movimentacao_id INT PRIMARY KEY, id_doc STRING, nome STRING, setor STRING, registro STRING)"
+    }
+  };
+  const reportTableSeed = { ...relationalSeed, arquivo_movimentacoes: [] };
+  const expectedNewMilitary = { militar_id: 6107, id_doc: "SIGA-6107", nome: "Gabriel Mota", patente: "Soldado", setor_id: 2 };
+  const expectedArchiveRows = expectedCross.filter(row => row.setor === "Inteligencia").map(row => ({
+    movimentacao_id: row.movimentacao_id, id_doc: row.id_doc, nome: row.militar, setor: row.setor, registro: row.registro
+  }));
   const missionDefaults = {
     databaseName: "sql_cio_training_level_1",
     schema,
@@ -485,6 +498,77 @@
         ], groupBy: ["setor_nome"], countColumn: { table: "movimentacoes", column: "movimentacao_id" }, orderBy: [{ column: "quantidade", direction: "DESC" }] } },
       feedback: { complete: "Relatório integrado conferido. A contagem preserva setores sem movimentações e respeita a ordenação.", incorrect: "Os agrupamentos ou as quantidades não correspondem às movimentações relacionadas.", incomplete: "O relatório precisa exibir cada setor com sua contagem, inclusive zero.", logicIncorrect: "Relacione setores, militares e movimentacoes, agrupe por setor_nome e conte movimentacao_id em ordem decrescente." },
       hints: ["O relatório começa pelos setores para manter também categorias sem movimentações.", "Encadeie LEFT JOINs, use COUNT(coluna) e GROUP BY; ORDER BY organiza as contagens.", "Conte movimentacoes.movimentacao_id por setor_nome e ordene o alias quantidade em DESC."]
+    },
+    inclusao_registros: {
+      databaseName: "sql_cio_training_level_5_insert",
+      schema: relationalSchema,
+      seed: relationalSeed,
+      allowedMutations: [{ kind: "INSERT", table: "militares" }],
+      initialSql: "",
+      id: "inclusao_registros", level: 5, levelTitle: "NÍVEL 5 · MANIPULAÇÃO E INTEGRIDADE DE DADOS", order: 16, code: "N5 · 01", navLabel: "01 · INCLUSÃO",
+      title: "CADASTRO AUTORIZADO", narrative: "ORDEM DE INCLUSÃO · INTELIGÊNCIA DOCUMENTAL",
+      description: "Um novo integrante foi confirmado para o setor de Logística. Inclua o registro no cadastro instrucional.",
+      objective: "Cadastre militar_id 6107, id_doc SIGA-6107, Gabriel Mota, patente Soldado e setor_id 2.",
+      evaluation: { type: "mutation", mutation: { kind: "INSERT", table: "militares", columns: ["militar_id", "id_doc", "nome", "patente", "setor_id"], values: [6107, "SIGA-6107", "Gabriel Mota", "Soldado", 2] },
+        change: { kind: "insert", table: "militares", rows: [expectedNewMilitary] } },
+      feedback: { complete: "Inclusão conferida. O novo militar foi registrado sem alterar os cadastros existentes.", incorrect: "A mutação não corresponde exatamente à inclusão autorizada ou houve outra alteração nesta tentativa.", incomplete: "Informe todos os campos e valores solicitados para o novo cadastro.", logicIncorrect: "Use INSERT INTO militares com a lista de colunas na ordem indicada e um único conjunto VALUES." },
+      hints: ["A inclusão cria uma nova linha e precisa respeitar os identificadores únicos e o setor existente.", "A forma desta ordem é INSERT INTO tabela (colunas) VALUES (valores).", "Use militares; informe militar_id, id_doc, nome, patente e setor_id nessa ordem."]
+    },
+    correcao_cadastral: {
+      databaseName: "sql_cio_training_level_5_update",
+      schema: relationalSchema,
+      seed: relationalSeed,
+      allowedMutations: [{ kind: "UPDATE", table: "militares" }],
+      initialSql: "",
+      id: "correcao_cadastral", level: 5, levelTitle: "NÍVEL 5 · MANIPULAÇÃO E INTEGRIDADE DE DADOS", order: 17, code: "N5 · 02", navLabel: "02 · CORREÇÃO",
+      title: "CORREÇÃO CADASTRAL", narrative: "RETIFICAÇÃO · SEÇÃO DE PESSOAL",
+      description: "A conferência documental confirmou a patente atualizada de Cecilia Moura.",
+      objective: "Altere somente patente para Sargento no registro SIGA-6103.",
+      evaluation: { type: "mutation", mutation: { kind: "UPDATE", table: "militares", columns: ["patente"], values: { patente: "Sargento" }, where: { table: "militares", column: "id_doc", value: "SIGA-6103" } },
+        change: { kind: "update", table: "militares", key: { column: "id_doc", value: "SIGA-6103" }, values: { patente: "Sargento" } } },
+      feedback: { complete: "Retificação aplicada somente ao campo e ao cadastro autorizados.", incorrect: "A alteração atingiu outro estado, registro ou coluna, ou houve operações adicionais.", incomplete: "A ordem solicita a correção de patente para um único militar.", logicIncorrect: "Use UPDATE militares SET patente = 'Sargento' e identifique o documento SIGA-6103 com WHERE." },
+      hints: ["Uma correção altera uma linha já existente; identifique o cadastro antes de executar.", "UPDATE muda campos em SET e usa WHERE para selecionar as linhas.", "Apenas patente muda; use id_doc = 'SIGA-6103' na condição."]
+    },
+    remocao_autorizada: {
+      databaseName: "sql_cio_training_level_5_delete",
+      schema: relationalSchema,
+      seed: relationalSeed,
+      allowedMutations: [{ kind: "DELETE", table: "militares" }],
+      initialSql: "",
+      id: "remocao_autorizada", level: 5, levelTitle: "NÍVEL 5 · MANIPULAÇÃO E INTEGRIDADE DE DADOS", order: 18, code: "N5 · 03", navLabel: "03 · REMOÇÃO",
+      title: "REMOÇÃO AUTORIZADA", narrative: "AUTORIZAÇÃO DE BAIXA · ARQUIVO CENTRAL",
+      description: "O cadastro SIGA-6106 foi marcado como duplicado. A auditoria confirmou que não possui movimentações relacionadas.",
+      objective: "Remova somente o registro cujo militar_id é 6106.",
+      evaluation: { type: "mutation", mutation: { kind: "DELETE", table: "militares", where: { table: "militares", column: "militar_id", value: 6106 } },
+        change: { kind: "delete", table: "militares", key: { column: "militar_id", value: 6106 } } },
+      feedback: { complete: "Baixa conferida. Somente o cadastro autorizado foi removido.", incorrect: "A exclusão não corresponde ao único registro autorizado ou houve outras alterações.", incomplete: "A ordem autoriza remover um único cadastro por seu identificador.", logicIncorrect: "Use DELETE FROM militares com WHERE militar_id = 6106." },
+      hints: ["DELETE remove linhas. Uma condição precisa identificar exatamente o cadastro autorizado.", "A estrutura é DELETE FROM tabela WHERE condição.", "A tabela é militares e a chave indicada na ordem é militar_id 6106."]
+    },
+    inclusao_por_consulta: {
+      databaseName: "sql_cio_training_level_5_insert_select",
+      schema: reportTableSchema,
+      seed: reportTableSeed,
+      allowedMutations: [{ kind: "INSERT_SELECT", table: "arquivo_movimentacoes" }],
+      initialSql: "",
+      id: "inclusao_por_consulta", level: 5, levelTitle: "NÍVEL 5 · MANIPULAÇÃO E INTEGRIDADE DE DADOS", order: 19, code: "N5 · 04", navLabel: "04 · INCLUSÃO POR CONSULTA",
+      title: "ARQUIVO CONSOLIDADO", narrative: "ORDEM DE CONSOLIDAÇÃO · INTELIGÊNCIA DOCUMENTAL",
+      description: "Transfira para o arquivo consolidado as movimentações vinculadas a militares do setor de Inteligência.",
+      objective: "Insira movimentacao_id, id_doc, nome, setor e registro a partir das três tabelas relacionadas, filtrando setor_nome Inteligencia.",
+      evaluation: { type: "mutation", mutation: {
+        kind: "INSERT_SELECT", table: "arquivo_movimentacoes", columns: ["movimentacao_id", "id_doc", "nome", "setor", "registro"],
+        selectStructure: { from: "movimentacoes", joinCount: 2, joins: [
+          { table: "militares", mode: "INNER", left: { table: "movimentacoes", column: "militar_id" }, right: { table: "militares", column: "militar_id" } },
+          { table: "setores", mode: "INNER", left: { table: "militares", column: "setor_id" }, right: { table: "setores", column: "setor_id" } }
+        ] },
+        selectColumns: [
+          { table: "movimentacoes", column: "movimentacao_id" }, { table: "militares", column: "id_doc" },
+          { table: "militares", column: "nome" }, { table: "setores", column: "setor_nome", alias: "setor" },
+          { table: "movimentacoes", column: "registro" }
+        ],
+        where: { table: "setores", column: "setor_nome", value: "Inteligencia" }
+      }, change: { kind: "insert", table: "arquivo_movimentacoes", rows: expectedArchiveRows } },
+      feedback: { complete: "Arquivo consolidado. O INSERT recebeu somente o resultado da consulta relacional autorizada.", incorrect: "A carga alterou o destino de forma diferente do conjunto esperado ou houve outras mutações.", incomplete: "O arquivo precisa receber todas as movimentações elegíveis e apenas elas.", logicIncorrect: "Use INSERT INTO arquivo_movimentacoes (colunas) SELECT com os JOINs militares e setores e o filtro do setor." },
+      hints: ["A origem dos novos registros pode ser uma consulta que reúna informações relacionadas.", "A forma é INSERT INTO destino (colunas) SELECT ... FROM ... JOIN ... WHERE ... .", "Relacione movimentacoes a militares por militar_id e a setores por setor_id; associe setor_nome ao campo setor e filtre Inteligencia."]
     }
   };
 
@@ -507,6 +591,14 @@
     Object.freeze(table);
   });
   Object.freeze(relationalSchema);
+  Object.values(reportTableSchema).forEach(table => {
+    if (!Object.isFrozen(table)) {
+      Object.freeze(table.columns);
+      Object.freeze(table.foreignKeys);
+      Object.freeze(table);
+    }
+  });
+  Object.freeze(reportTableSchema);
   seed.pessoal.forEach(Object.freeze);
   Object.freeze(seed.pessoal);
   Object.freeze(seed);
@@ -519,6 +611,8 @@
   Object.values(relationalSeed).forEach(rows => rows.forEach(Object.freeze));
   Object.values(relationalSeed).forEach(Object.freeze);
   Object.freeze(relationalSeed);
+  Object.freeze(reportTableSeed.archivo_movimentacoes);
+  Object.freeze(reportTableSeed);
   function freezeDeep(value) {
     if (!value || typeof value !== "object" || Object.isFrozen(value)) return value;
     Object.values(value).forEach(freezeDeep);

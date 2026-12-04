@@ -5,7 +5,7 @@
   const allowedAstKeys = new Set([
     "columns", "distinct", "from", "where", "order", "limit", "offset", "group", "having", "joins",
     "table", "as", "tableid", "joinmode", "on", "expression", "columnid", "over", "aggregatorid",
-    "left", "op", "right", "value", "direction", "into", "values", "databaseid", "column"
+    "left", "op", "right", "value", "direction", "into", "values", "select", "databaseid", "column"
   ]);
   const maxSqlLength = 1200;
   const maxOutputRows = 40;
@@ -62,22 +62,12 @@
     return node && typeof node === "object" && Object.keys(node).length === 1 && Object.hasOwn(node, "value") ? node.value : undefined;
   }
 
-  function isExpectedMutation(statement, mission) {
-    const allowed = mission.allowedMutations || [];
-    if (allowed.length !== 1 || !statement || !statement.table || !Array.isArray(statement.columns)) return false;
-    const rule = allowed[0];
-    if (String(statement.table.tableid || "").toLowerCase() !== rule.table || statement.columns.length !== 1) return false;
-    const assignment = statement.columns[0];
-    if (String(assignment.column?.columnid || "").toLowerCase() !== Object.keys(rule.assignments)[0]) return false;
-    const expectedValue = rule.assignments[Object.keys(rule.assignments)[0]].value;
-    if (literalValue(assignment.expression) !== expectedValue) return false;
-    const where = statement.where?.expression || statement.where;
-    const leftMatches = where?.left?.columnid?.toLowerCase() === rule.where.column;
-    const rightMatches = where?.right?.columnid?.toLowerCase() === rule.where.column;
-    const leftLiteral = literalValue(where?.left);
-    const rightLiteral = literalValue(where?.right);
-    return String(where?.op).toUpperCase() === rule.where.operator
-      && ((leftMatches && rightLiteral === rule.where.value) || (rightMatches && leftLiteral === rule.where.value));
+  function isLiteral(node) {
+    return Boolean(node && typeof node === "object" && Object.keys(node).length === 1 && Object.hasOwn(node, "value"));
+  }
+
+  function mutationRule(mission, kind) {
+    return (mission.allowedMutations || []).find(rule => rule.kind === kind);
   }
 
   function validateStatement(statement, missionId) {
@@ -86,42 +76,82 @@
     inspectTree(statement);
     const isSelect = Array.isArray(statement.columns) && Array.isArray(statement.from);
     const isUpdate = statement.table && Array.isArray(statement.columns) && statement.columns.every(item => item.column && item.expression);
-    const isDelete = statement.table && Object.hasOwn(statement, "where") && !statement.columns;
-    const isInsert = statement.into && Array.isArray(statement.values);
+    const isDelete = statement.table && !statement.columns && Object.hasOwn(statement, "where");
+    const isDeleteLike = statement.table && !statement.columns;
+    const isInsert = statement.into && (Array.isArray(statement.values) || statement.select);
 
-    if (isSelect) {
+    function validateSelectStatement(select) {
+      if (!Array.isArray(select.columns) || !Array.isArray(select.from)) throw new Error("A origem da operação precisa ser uma consulta SELECT válida.");
       const rootAllowed = new Set(["columns", "distinct", "from", "where", "order", "limit", "offset", "group", "having", "joins"]);
-      if (Object.keys(statement).some(key => !rootAllowed.has(key))) throw new Error("Estrutura de consulta SELECT não permitida.");
-      if (statement.from.length !== 1 || (statement.joins?.length || 0) > 2) throw new Error("Use uma tabela principal e no máximo duas junções.");
-      const sources = statement.from.map(ref => tableReference(ref, schema));
-      (statement.joins || []).forEach(join => {
+      if (Object.keys(select).some(key => !rootAllowed.has(key))) throw new Error("Estrutura de consulta SELECT não permitida.");
+      if (select.from.length !== 1 || (select.joins?.length || 0) > 2) throw new Error("Use uma tabela principal e no máximo duas junções.");
+      const sources = select.from.map(ref => tableReference(ref, schema));
+      (select.joins || []).forEach(join => {
         if (!["INNER", "LEFT"].includes(String(join.joinmode).toUpperCase())) throw new Error("Apenas INNER JOIN e LEFT JOIN são permitidos.");
         const source = tableReference(join.table, schema);
         source.alias = String(join.as || source.name).toLowerCase();
         sources.push(source);
         if (!join.on) throw new Error("Toda junção precisa declarar a condição ON.");
       });
-      if (statement.limit && Number(statement.limit.value) > maxOutputRows) throw new Error(`LIMIT máximo: ${maxOutputRows} registros.`);
-      const aliases = new Set(statement.columns.map(column => String(column.as || "").toLowerCase()).filter(Boolean));
-      validateColumnReferences(statement, sources, schema, aliases);
-      return { kind: "SELECT", statement, sources };
+      if (select.limit && Number(select.limit.value) > maxOutputRows) throw new Error(`LIMIT máximo: ${maxOutputRows} registros.`);
+      const aliases = new Set(select.columns.map(column => String(column.as || "").toLowerCase()).filter(Boolean));
+      validateColumnReferences(select, sources, schema, aliases);
+      return { kind: "SELECT", statement: select, sources };
+    }
+
+    if (isSelect) {
+      return validateSelectStatement(statement);
+    }
+
+    if (isInsert) {
+      const kind = statement.select ? "INSERT_SELECT" : "INSERT";
+      const rule = mutationRule(mission, kind);
+      if (!rule) throw new Error("INSERT não autorizado nesta missão.");
+      if (Object.keys(statement).some(key => !["into", "columns", "values", "select"].includes(key))) throw new Error("Estrutura INSERT não permitida.");
+      const target = tableReference(statement.into, schema);
+      if (target.name !== rule.table) throw new Error("A missão não autoriza inserir nesta tabela.");
+      if (!Array.isArray(statement.columns) || !statement.columns.length) throw new Error("Informe explicitamente as colunas de destino do INSERT.");
+      const targetColumns = statement.columns.map(column => String(column.columnid || "").toLowerCase());
+      if (new Set(targetColumns).size !== targetColumns.length || targetColumns.some(column => !schema[target.name].columns.includes(column))) {
+        throw new Error("O INSERT contém uma coluna de destino inválida ou repetida.");
+      }
+      if (statement.values) {
+        if (statement.values.length > maxOutputRows || statement.values.some(row => !Array.isArray(row) || row.length !== targetColumns.length || row.some(value => !isLiteral(value)))) {
+          throw new Error("VALUES aceita até 40 linhas de valores literais compatíveis com as colunas declaradas.");
+        }
+        return { kind, statement, sources: [], target, targetColumns };
+      }
+      const source = validateSelectStatement(statement.select);
+      if (source.statement.columns.length !== targetColumns.length) throw new Error("A quantidade de colunas do SELECT deve corresponder ao destino do INSERT.");
+      return { kind, statement, sources: source.sources, target, targetColumns };
     }
 
     if (isUpdate) {
       if (Object.keys(statement).some(key => !["table", "columns", "where"].includes(key))) throw new Error("Estrutura UPDATE não permitida.");
       if (!statement.where) throw new Error("UPDATE precisa de WHERE neste ambiente.");
       const source = tableReference(statement.table, schema);
+      const rule = mutationRule(mission, "UPDATE");
+      if (!rule || source.name !== rule.table) throw new Error("UPDATE não autorizado nesta missão.");
       statement.columns.forEach(item => {
         const column = String(item.column.columnid || "").toLowerCase();
         if (!schema[source.name].columns.includes(column)) throw new Error(`Coluna UPDATE não permitida: ${column}.`);
-        validateColumnReferences(item.expression, [source], schema);
+        if (!isLiteral(item.expression)) throw new Error("Use valores literais simples nas atribuições UPDATE.");
       });
       validateColumnReferences(statement.where, [source], schema);
-      if (!isExpectedMutation(statement, mission)) throw new Error("Esta missão só autoriza a alteração especificada no objetivo.");
       return { kind: "UPDATE", statement, sources: [source] };
     }
 
-    if (isDelete || isInsert) throw new Error("INSERT e DELETE não são autorizados pelas missões atuais.");
+    if (isDelete) {
+      if (Object.keys(statement).some(key => !["table", "where"].includes(key))) throw new Error("Estrutura DELETE não permitida.");
+      const rule = mutationRule(mission, "DELETE");
+      const target = tableReference(statement.table, schema);
+      if (!rule || target.name !== rule.table) throw new Error("DELETE não autorizado nesta missão.");
+      validateColumnReferences(statement.where, [target], schema);
+      return { kind: "DELETE", statement, sources: [target], target };
+    }
+
+    if (isDeleteLike) throw new Error("DELETE precisa de WHERE neste ambiente.");
+    if (statement.into || isInsert) throw new Error("INSERT não autorizado nesta missão.");
     throw new Error("Comando não permitido. Use SELECT ou a alteração especificada pela missão.");
   }
 
@@ -280,6 +310,7 @@
         && String(statement.order[index]?.direction || "ASC").toUpperCase() === expected.direction))) return false;
     if (structure.limit !== undefined && Number(statement.limit?.value) !== structure.limit) return false;
     if (structure.distinct && statement.distinct !== true) return false;
+    if (structure.from && (statement.from?.length !== 1 || String(statement.from[0]?.tableid || "").toLowerCase() !== structure.from)) return false;
     if (structure.groupBy && (!Array.isArray(statement.group) || statement.group.length !== structure.groupBy.length
       || !structure.groupBy.every((column, index) => matchesColumn(statement.group[index], column)))) return false;
     if (structure.countStar && !hasCountStar(statement.columns)) return false;
@@ -294,8 +325,100 @@
     return true;
   }
 
-  function evaluate(missionId, validated, result) {
+  function matchesWhere(whereNode, expected, sources, schema) {
+    let matched = false;
+    function visit(node) {
+      if (!node || typeof node !== "object" || matched) return;
+      const current = unwrapGroup(node);
+      if (String(current?.op || "").toUpperCase() === "=" && expected.value !== undefined) {
+        const check = (column, literal) => String(column?.columnid || "").toLowerCase() === expected.column
+          && literalValue(literal) === expected.value
+          && (!expected.table || sourceTableForColumn(column, sources, schema) === expected.table);
+        if (check(current.left, current.right) || check(current.right, current.left)) matched = true;
+      }
+      Object.values(current || {}).forEach(visit);
+    }
+    visit(whereNode?.expression || whereNode);
+    return matched;
+  }
+
+  function expectedMutationState(mission, initial) {
+    const state = structuredClone(initial);
+    const change = mission.evaluation.change;
+    if (change.kind === "insert") state[change.table].push(...structuredClone(change.rows));
+    if (change.kind === "update") {
+      const row = state[change.table].find(item => item[change.key.column] === change.key.value);
+      if (row) Object.assign(row, change.values);
+    }
+    if (change.kind === "delete") state[change.table] = state[change.table].filter(item => item[change.key.column] !== change.key.value);
+    return state;
+  }
+
+  function mutationStateMatches(mission, actual, expected) {
+    return Object.keys(mission.schema).every(table => sameMultiset(actual?.[table] || [], expected?.[table] || [], mission.schema[table].columns));
+  }
+
+  function mutationStructureMatches(mission, validated) {
+    const spec = mission.evaluation.mutation;
+    const statement = validated.statement;
+    if (validated.kind !== spec.kind) return false;
+    const table = spec.kind === "INSERT" || spec.kind === "INSERT_SELECT"
+      ? String(statement.into?.tableid || "").toLowerCase()
+      : String(statement.table?.tableid || "").toLowerCase();
+    if (table !== spec.table) return false;
+
+    if (spec.kind === "INSERT") {
+      const columns = statement.columns.map(column => String(column.columnid || "").toLowerCase());
+      return JSON.stringify(columns) === JSON.stringify(spec.columns)
+        && statement.values?.length === 1
+        && JSON.stringify(statement.values[0].map(literalValue)) === JSON.stringify(spec.values);
+    }
+    if (spec.kind === "UPDATE") {
+      if (statement.columns.length !== spec.columns.length) return false;
+      const assignments = new Map(statement.columns.map(item => [String(item.column?.columnid || "").toLowerCase(), literalValue(item.expression)]));
+      if (spec.columns.some(column => !assignments.has(column) || assignments.get(column) !== spec.values[column])) return false;
+      return matchesWhere(statement.where, spec.where, validated.sources, mission.schema);
+    }
+    if (spec.kind === "DELETE") return matchesWhere(statement.where, spec.where, validated.sources, mission.schema);
+
+    const targetColumns = statement.columns.map(column => String(column.columnid || "").toLowerCase());
+    if (JSON.stringify(targetColumns) !== JSON.stringify(spec.columns)) return false;
+    const select = statement.select;
+    const sourceStructure = {
+      ...spec.selectStructure,
+      sources: validated.sources,
+      schema: mission.schema
+    };
+    if (!structureMatches(select, sourceStructure)) return false;
+    if (select.columns.length !== spec.selectColumns.length || !spec.selectColumns.every((expected, index) => {
+      const column = select.columns[index];
+      return String(column.columnid || "").toLowerCase() === expected.column
+        && String(column.as || "").toLowerCase() === String(expected.alias || "").toLowerCase()
+        && sourceTableForColumn(column, validated.sources, mission.schema) === expected.table;
+    })) return false;
+    return matchesWhere(select.where, spec.where, validated.sources, mission.schema);
+  }
+
+  function evaluateMutation(missionId, validated, context) {
     const mission = missions[missionId];
+    const evaluation = mission.evaluation;
+    const history = context.mutationHistory || [];
+    if (!validated.kind || validated.kind === "SELECT") return { status: "not_reached", message: mission.feedback.notReached || "Esta ordem exige uma operação de escrita." };
+    if (history.length !== 1 || history[0].kind !== validated.kind || history[0].sql !== validated.sql || context.integrityViolation) {
+      return { status: "incorrect", message: mission.feedback.incorrect };
+    }
+    if (!mutationStructureMatches(mission, validated)) return { status: "logic_incorrect", message: mission.feedback.logicIncorrect };
+    const expected = expectedMutationState(mission, context.initial || {});
+    if (!mutationStateMatches(mission, context.before, context.initial || {})
+      || !mutationStateMatches(mission, context.after, expected)) {
+      return { status: "incorrect", message: mission.feedback.incorrect };
+    }
+    return { status: "complete", message: mission.feedback.complete };
+  }
+
+  function evaluate(missionId, validated, result, context = {}) {
+    const mission = missions[missionId];
+    if (mission.evaluation.type === "mutation") return evaluateMutation(missionId, validated, context);
     if (mission.evaluation.type !== "query-result" || validated.kind !== "SELECT") {
       return { status: "not_reached", message: mission.feedback.notReached || "Esta ordem exige uma consulta SELECT." };
     }

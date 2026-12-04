@@ -20,8 +20,23 @@ function check(name, fn) {
 function runMission(missionId, sql) {
   const validated = evaluator.validate(sql, missionId);
   assert.equal(validated.allowed, true, validated.message);
-  const result = database.getDatabase(missionId).exec(validated.sql);
-  return { validated, result, assessment: evaluator.evaluate(missionId, validated, result, {}) };
+  const db = database.getDatabase(missionId);
+  const before = database.getCurrentSnapshot(missionId);
+  let result;
+  try {
+    result = db.exec(validated.sql);
+  } catch (error) {
+    const after = database.getCurrentSnapshot(missionId);
+    if (validated.kind !== "SELECT") database.recordMutation(missionId, validated, before, after, true);
+    return { validated, error, before, after, assessment: { status: "error", message: error.message } };
+  }
+  const after = database.getCurrentSnapshot(missionId);
+  if (validated.kind !== "SELECT") database.recordMutation(missionId, validated, before, after);
+  const integrityViolation = database.inspectIntegrity(missionId, after);
+  return { validated, result, before, after, assessment: evaluator.evaluate(missionId, validated, result, {
+    initial: database.getInitialSnapshot(missionId), before, after, integrityViolation,
+    mutationHistory: database.getMutationHistory(missionId)
+  }) };
 }
 
 check("Nível 1 abre somente a missão 01", () => {
@@ -31,6 +46,7 @@ check("Nível 1 abre somente a missão 01", () => {
   assert.equal(progression.getState("triagem"), "locked");
   assert.equal(progression.getState("ordenacao"), "locked");
   assert.equal(progression.getState("conexao"), "locked");
+  assert.equal(progression.getState("inclusao_registros"), "locked");
   assert.equal(missions.reconhecimento.initialSql, "", "the editor must not reveal the full answer");
   assert.equal(progression.markComplete("localizacao"), false);
 });
@@ -251,22 +267,112 @@ check("AlaSQL 4.23.5 aplica chaves primárias e estrangeiras no banco N4", () =>
   assert.equal(progression.getState("conexao"), "complete", "resetting relational data does not erase prior mission completion");
 });
 
+check("N5-01 INSERT VALUES confere o registro e conserva o histórico de mutações", () => {
+  const mission = missions.inclusao_registros;
+  const correctSql = "INSERT INTO militares (militar_id, id_doc, nome, patente, setor_id) VALUES (6107, 'SIGA-6107', 'Gabriel Mota', 'Soldado', 2)";
+  const wrong = runMission(mission.id, "INSERT INTO militares (militar_id, id_doc, nome, patente, setor_id) VALUES (6107, 'SIGA-6107', 'Gabriel Mota', 'Cabo', 2)");
+  assert.equal(wrong.assessment.status, "incorrect");
+  const correctedAttempt = runMission(mission.id, correctSql);
+  assert.notEqual(correctedAttempt.assessment.status, "complete", "a later correct insert cannot erase the earlier wrong mutation");
+  assert.equal(database.getMutationHistory(mission.id).length, 2);
+  database.resetMission(mission.id);
+  const multiple = runMission(mission.id, "INSERT INTO militares (militar_id, id_doc, nome, patente, setor_id) VALUES (6107, 'SIGA-6107', 'Gabriel Mota', 'Soldado', 2), (6108, 'SIGA-6108', 'Teste Extra', 'Cabo', 1)");
+  assert.equal(multiple.assessment.status, "incorrect");
+  database.resetMission(mission.id);
+  const duplicate = runMission(mission.id, "INSERT INTO militares (militar_id, id_doc, nome, patente, setor_id) VALUES (6101, 'SIGA-6191', 'Duplicado', 'Cabo', 2)");
+  assert.ok(duplicate.error, "duplicate primary keys are rejected by AlaSQL");
+  assert.equal(runMission(mission.id, correctSql).assessment.status, "incorrect", "failed write attempts also remain in the mission history");
+  database.resetMission(mission.id);
+  assert.equal(evaluator.validate("INSERT INTO setores (setor_id, setor_nome) VALUES (4, 'Teste')", mission.id).allowed, false);
+  assert.equal(runMission(mission.id, correctSql).assessment.status, "complete");
+  progression.recordAssessment(mission.id, "complete");
+  database.resetMission(mission.id);
+  progression.resetFrom(mission.id);
+  assert.equal(progression.getState("relatorio_integrado"), "complete", "N5 reset preserves all completed N1-N4 missions");
+  assert.equal(progression.getState(mission.id), "available");
+  assert.equal(progression.getState("correcao_cadastral"), "locked");
+  assert.equal(runMission(mission.id, correctSql).assessment.status, "complete", "reset enables a clean replay");
+  progression.recordAssessment(mission.id, "complete");
+  assert.equal(progression.getState("correcao_cadastral"), "available");
+});
+
+check("N5-02 UPDATE exige WHERE e detecta colunas ou linhas indevidas", () => {
+  const mission = missions.correcao_cadastral;
+  assert.equal(evaluator.validate("UPDATE militares SET patente = 'Sargento'", mission.id).allowed, false);
+  assert.equal(evaluator.validate("UPDATE setores SET setor_nome = 'X' WHERE setor_id = 2", mission.id).allowed, false);
+  const wrongColumn = runMission(mission.id, "UPDATE militares SET nome = 'Nome alterado' WHERE id_doc = 'SIGA-6103'");
+  assert.equal(wrongColumn.assessment.status, "incorrect");
+  const validSql = "UPDATE militares SET patente = 'Sargento' WHERE id_doc = 'SIGA-6103'";
+  assert.equal(runMission(mission.id, validSql).assessment.status, "incorrect", "the altered name and prior event cannot be corrected by a later UPDATE");
+  database.resetMission(mission.id);
+  const many = runMission(mission.id, "UPDATE militares SET patente = 'Sargento' WHERE setor_id = 1");
+  assert.equal(many.assessment.status, "incorrect");
+  database.resetMission(mission.id);
+  const wrongRecord = runMission(mission.id, "UPDATE militares SET patente = 'Sargento' WHERE id_doc = 'SIGA-6102'");
+  assert.equal(wrongRecord.assessment.status, "logic_incorrect");
+  database.resetMission(mission.id);
+  assert.equal(runMission(mission.id, validSql).assessment.status, "complete");
+  progression.recordAssessment(mission.id, "complete");
+  assert.equal(progression.getState("remocao_autorizada"), "available");
+});
+
+check("N5-03 DELETE protege a tabela autorizada e registra remoções excessivas", () => {
+  const mission = missions.remocao_autorizada;
+  assert.equal(evaluator.validate("DELETE FROM militares", mission.id).allowed, false);
+  assert.equal(evaluator.validate("DELETE FROM setores WHERE setor_id = 2", mission.id).allowed, false);
+  const many = runMission(mission.id, "DELETE FROM militares WHERE setor_id = 3");
+  assert.equal(many.assessment.status, "incorrect");
+  database.resetMission(mission.id);
+  const related = runMission(mission.id, "DELETE FROM militares WHERE militar_id = 6101");
+  assert.equal(related.assessment.status, "incorrect", "AlaSQL accepts this delete, but the evaluator flags its orphaned movement references");
+  const correctSql = "DELETE FROM militares WHERE militar_id = 6106";
+  assert.equal(runMission(mission.id, correctSql).assessment.status, "incorrect");
+  database.resetMission(mission.id);
+  assert.equal(runMission(mission.id, correctSql).assessment.status, "complete");
+  progression.recordAssessment(mission.id, "complete");
+  assert.equal(progression.getState("inclusao_por_consulta"), "available");
+});
+
+check("N5-04 INSERT SELECT verifica JOIN, filtro, duplicatas e estado das origens", () => {
+  const mission = missions.inclusao_por_consulta;
+  const correctSql = "INSERT INTO arquivo_movimentacoes (movimentacao_id, id_doc, nome, setor, registro) SELECT v.movimentacao_id, m.id_doc, m.nome, s.setor_nome AS setor, v.registro FROM movimentacoes v INNER JOIN militares m ON v.militar_id = m.militar_id INNER JOIN setores s ON m.setor_id = s.setor_id WHERE s.setor_nome = 'Inteligencia'";
+  assert.equal(evaluator.validate("UPDATE militares SET nome='X' WHERE militar_id=6101", mission.id).allowed, false, "source tables are read-only for this mission");
+  const wrongJoinSql = "INSERT INTO arquivo_movimentacoes (movimentacao_id, id_doc, nome, setor, registro) SELECT v.movimentacao_id, m.id_doc, m.nome, s.setor_nome, v.registro FROM movimentacoes v INNER JOIN militares m ON v.militar_id = m.setor_id INNER JOIN setores s ON m.setor_id = s.setor_id WHERE s.setor_nome = 'Inteligencia'";
+  assert.equal(runMission(mission.id, wrongJoinSql).assessment.status, "logic_incorrect");
+  assert.equal(runMission(mission.id, correctSql).assessment.status, "incorrect", "a correct retry cannot conceal an earlier wrong join");
+  database.resetMission(mission.id);
+  const wrongFilter = correctSql.replace("'Inteligencia'", "'Logistica'");
+  assert.equal(runMission(mission.id, wrongFilter).assessment.status, "incorrect");
+  database.resetMission(mission.id);
+  const duplicateJoin = correctSql.replace("v.militar_id = m.militar_id", "v.militar_id = m.militar_id OR m.setor_id = 1");
+  const duplicateAttempt = runMission(mission.id, duplicateJoin);
+  assert.ok(duplicateAttempt.error || duplicateAttempt.assessment.status !== "complete");
+  assert.equal(database.getMutationHistory(mission.id).length, 1, "even a failed partial INSERT SELECT is recorded");
+  database.resetMission(mission.id);
+  const result = runMission(mission.id, correctSql);
+  assert.equal(result.assessment.status, "complete");
+  assert.equal(result.after.arquivo_movimentacoes.length, 3);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.after.movimentacoes)), JSON.parse(JSON.stringify(result.before.movimentacoes)));
+  progression.recordAssessment(mission.id, result.assessment.status);
+  assert.equal(progression.getState(mission.id), "complete");
+});
+
 check("progressão, repetição e reinicialização preservam a sequência dos quatro níveis", () => {
   const states = () => Array.from(progression.snapshot(), item => item.state);
-  assert.deepEqual(states(), Array(15).fill("complete"));
+  assert.deepEqual(states(), Array(19).fill("complete"));
   assert.equal(progression.markComplete("reconhecimento"), true);
-  assert.deepEqual(states(), Array(15).fill("complete"));
+  assert.deepEqual(states(), Array(19).fill("complete"));
   progression.resetFrom("conexao");
-  assert.deepEqual(states(), [...Array(11).fill("complete"), "available", ...Array(3).fill("locked")]);
+  assert.deepEqual(states(), [...Array(11).fill("complete"), "available", ...Array(7).fill("locked")]);
   progression.resetFrom("investigacao_alternativa");
-  assert.deepEqual(states(), ["complete", "complete", "complete", "complete", "complete", "available", ...Array(9).fill("locked")]);
+  assert.deepEqual(states(), ["complete", "complete", "complete", "complete", "complete", "available", ...Array(13).fill("locked")]);
   progression.resetFrom("identificacao");
-  assert.deepEqual(states(), ["complete", "available", ...Array(13).fill("locked")]);
+  assert.deepEqual(states(), ["complete", "available", ...Array(17).fill("locked")]);
   assert.equal(progression.recordAssessment("triagem", "complete"), false);
 });
 
 check("dicas avançam gradualmente e param no limite", () => {
-  ["localizacao", "triagem", "dupla_condicao", "investigacao_alternativa", "cruzamento_criterios", "ordenacao", "prioridade", "distincao", "relatorio", "conexao", "registros_ausentes", "investigacao_cruzada", "relatorio_integrado"].forEach(missionId => {
+  ["localizacao", "triagem", "dupla_condicao", "investigacao_alternativa", "cruzamento_criterios", "ordenacao", "prioridade", "distincao", "relatorio", "conexao", "registros_ausentes", "investigacao_cruzada", "relatorio_integrado", "inclusao_registros", "correcao_cadastral", "remocao_autorizada", "inclusao_por_consulta"].forEach(missionId => {
     hints.reset(missionId);
     assert.equal(hints.next(missionId).used, 1);
     assert.equal(hints.next(missionId).used, 2);

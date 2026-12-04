@@ -4,6 +4,7 @@
   const databases = new Map();
   const baselines = new Map();
   const integrityViolations = new Set();
+  const mutationHistory = new Map();
   const tableLimit = 40;
 
   function missionConfig(missionId) {
@@ -57,6 +58,7 @@
     Object.values(missions).filter(item => item.databaseName === mission.databaseName).forEach(item => {
       baselines.set(item.id, takeSnapshot(item.id));
       integrityViolations.delete(item.id);
+      mutationHistory.set(item.id, []);
     });
     return database;
   }
@@ -103,6 +105,42 @@
     });
   }
 
+  function expectedMutationState(mission, baseline) {
+    const state = structuredClone(baseline);
+    const change = mission.evaluation.change;
+    if (!change) return state;
+    if (change.kind === "insert") {
+      state[change.table].push(...structuredClone(change.rows));
+    } else if (change.kind === "update") {
+      const row = state[change.table].find(item => item[change.key.column] === change.key.value);
+      if (row) Object.assign(row, change.values);
+    } else if (change.kind === "delete") {
+      state[change.table] = state[change.table].filter(item => item[change.key.column] !== change.key.value);
+    }
+    return state;
+  }
+
+  function getMutationHistory(missionId) {
+    missionConfig(missionId);
+    return structuredClone(mutationHistory.get(missionId) || []);
+  }
+
+  function recordMutation(missionId, validated, before, after, failed = false) {
+    const history = mutationHistory.get(missionId) || [];
+    history.push({
+      kind: validated.kind,
+      sql: validated.sql,
+      statement: validated.statement,
+      before: structuredClone(before),
+      after: structuredClone(after),
+      failed
+    });
+    mutationHistory.set(missionId, history);
+    if (failed || history.length > 1) integrityViolations.add(missionId);
+    inspectIntegrity(missionId, after);
+    return getMutationHistory(missionId);
+  }
+
   function inspectIntegrity(missionId, snapshot) {
     const mission = missionConfig(missionId);
     const baseline = getInitialSnapshot(missionId);
@@ -112,6 +150,8 @@
       const criteria = mission.evaluation;
       const target = permittedState[criteria.targetTable].find(row => row[criteria.targetKey.column] === criteria.targetKey.value);
       if (target) target[criteria.targetColumn] = criteria.to;
+    } else if (mission.evaluation.type === "mutation") {
+      permittedState = expectedMutationState(mission, baseline);
     }
     if (!stateMatches(snapshot, baseline, mission) && !stateMatches(snapshot, permittedState, mission)) integrityViolations.add(missionId);
     return integrityViolations.has(missionId);
@@ -130,6 +170,8 @@
     getInitialSnapshot,
     getCurrentSnapshot,
     inspectIntegrity,
+    getMutationHistory,
+    recordMutation,
     getTableLimit,
     getTableMetadata,
     resetAll,
