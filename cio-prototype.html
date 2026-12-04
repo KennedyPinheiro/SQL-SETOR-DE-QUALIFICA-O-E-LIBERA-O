@@ -29,9 +29,12 @@
   <main id="cio-screen-stack" class="cio-screen-stack">
     <section id="cio-central-view" class="cio-view cio-central-view" aria-labelledby="cio-central-title">
       <div class="cio-page-heading">
-        <small>CASN · REGISTRO DE INSTRUÇÃO OPERACIONAL</small>
-        <h1 id="cio-central-title">CENTRAL DO C.I.O.</h1>
-        <p>Selecione um nível de instrução. As ordens e o avanço desta sessão seguem a sequência registrada.</p>
+        <div class="cio-central-heading-copy">
+          <small>CASN · REGISTRO DE INSTRUÇÃO OPERACIONAL</small>
+          <h1 id="cio-central-title">CENTRAL DO C.I.O.</h1>
+          <p>Selecione um nível de instrução. As ordens e o avanço desta sessão seguem a sequência registrada.</p>
+        </div>
+        <div class="cio-heading-register" aria-hidden="true"><span>QUADRO DE PROGRESSÃO</span><small>SEÇÃO DE INSTRUÇÃO · CASN</small></div>
       </div>
       <div id="cio-level-list" class="cio-level-list" aria-label="Níveis de instrução"></div>
       <div class="cio-central-footer"><span class="cio-status-legend"><i class="available"></i> DISPONÍVEL <i class="progress"></i> EM ANDAMENTO <i class="complete"></i> CONCLUÍDO <i class="locked"></i> BLOQUEADO</span><span>PROGRESSO VÁLIDO NESTA SESSÃO</span></div>
@@ -106,6 +109,7 @@
   </main>
 
   <script src="js/cio/training-missions.js"></script>
+  <script src="js/settings.js"></script>
   <script src="js/cio/training-progression.js"></script>
   <script src="js/cio/training-hints.js"></script>
   <script src="js/cio/training-database.js"></script>

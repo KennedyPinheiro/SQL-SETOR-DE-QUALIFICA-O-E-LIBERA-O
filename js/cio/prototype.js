@@ -63,6 +63,26 @@
   let activeView = "central";
   let referenceReturnView = "central";
   let executionSequence = 0;
+  const motionPreference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+
+  function syncMotionPreference(settings = window.getSqlSettings?.()) {
+    const reduceMotion = settings?.animations === false || Boolean(motionPreference?.matches);
+    document.body.classList.toggle("reduce-motion", reduceMotion);
+    if (reduceMotion) elements.centralView.classList.remove("is-entering");
+  }
+
+  function motionEnabled() {
+    return !document.body.classList.contains("reduce-motion");
+  }
+
+  syncMotionPreference();
+  window.addEventListener("sql-settings-changed", event => syncMotionPreference(event.detail));
+  window.addEventListener("storage", event => {
+    if (event.key !== "sql-settings") return;
+    try { syncMotionPreference(JSON.parse(event.newValue || "{}")); }
+    catch (_) { syncMotionPreference(); }
+  });
+  motionPreference?.addEventListener?.("change", () => syncMotionPreference());
 
   function currentMissionId() {
     return activeMission;
@@ -117,24 +137,39 @@
     levelRecords().forEach(level => {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = `cio-level-register is-${level.state}`;
+      const stateClass = level.state.replace("_", "-");
+      button.className = `cio-level-register is-${stateClass}`;
       button.dataset.level = String(level.number);
+      button.setAttribute("aria-disabled", String(level.state === "locked"));
       button.setAttribute("aria-label", `Nível ${level.number}, ${level.title}. ${progressLabels[level.state]}. ${level.completed} de ${level.missions.length} missões concluídas.`);
       const top = document.createElement("div");
       top.className = "cio-level-register-top";
       const code = document.createElement("span");
       code.className = "cio-level-code";
-      code.textContent = `N${String(level.number).padStart(2, "0")}`;
+      code.textContent = String(level.number).padStart(2, "0");
+      const record = document.createElement("span");
+      record.className = "cio-level-record-code";
+      record.textContent = `INSTRUÇÃO ${String(level.number).padStart(2, "0")}`;
       const status = document.createElement("span");
       status.className = "cio-level-state";
       status.textContent = progressLabels[level.state];
-      top.append(code, status);
+      const identity = document.createElement("span");
+      identity.className = "cio-level-identity";
+      identity.append(code, record);
+      top.append(identity, status);
       const title = document.createElement("strong");
       title.className = "cio-level-name";
       title.textContent = level.title;
       const summary = document.createElement("span");
       summary.className = "cio-level-summary";
       summary.textContent = level.summary;
+      const progress = document.createElement("span");
+      progress.className = "cio-level-progress-row";
+      const progressName = document.createElement("span");
+      progressName.textContent = "PROGRESSO DA INSTRUÇÃO";
+      const progressCount = document.createElement("strong");
+      progressCount.textContent = `${level.completed}/${level.missions.length}`;
+      progress.append(progressName, progressCount);
       const track = document.createElement("span");
       track.className = "cio-progress-track";
       track.setAttribute("role", "progressbar");
@@ -147,11 +182,39 @@
       track.append(fill);
       const footer = document.createElement("span");
       footer.className = "cio-level-register-footer";
-      footer.textContent = `${String(level.missions.length).padStart(2, "0")} ORDENS · ${String(level.completed).padStart(2, "0")} CONCLUÍDAS`;
-      button.append(top, title, summary, track, footer);
-      button.addEventListener("click", () => selectLevel(level.number));
+      const missionCount = document.createElement("span");
+      missionCount.textContent = `${String(level.missions.length).padStart(2, "0")} MISSÕES`;
+      const access = document.createElement("span");
+      access.className = "cio-level-access";
+      access.textContent = level.state === "locked" ? "ACESSO RESTRITO" : level.state === "complete" ? "REVER ORDENS" : "ACESSAR NÍVEL";
+      footer.append(missionCount, access);
+      button.append(top, title, summary, progress, track, footer);
+      button.addEventListener("click", () => {
+        if (level.state === "locked") {
+          button.classList.remove("is-denied");
+          void button.offsetWidth;
+          button.classList.add("is-denied");
+          window.setTimeout(() => button.classList.remove("is-denied"), motionEnabled() ? 260 : 0);
+          return;
+        }
+        if (button.classList.contains("is-selecting")) return;
+        button.classList.add("is-selecting");
+        window.setTimeout(() => {
+          button.classList.remove("is-selecting");
+          selectLevel(level.number);
+        }, motionEnabled() ? 110 : 0);
+      });
       elements.levelList.append(button);
     });
+  }
+
+  function startCentralEntrance() {
+    if (!motionEnabled()) return;
+    elements.centralView.classList.add("is-entering");
+    const finalCard = elements.levelList.lastElementChild;
+    finalCard?.addEventListener("animationend", event => {
+      if (event.animationName === "cio-card-enter") elements.centralView.classList.remove("is-entering");
+    }, { once: true });
   }
 
   function selectLevel(levelNumber, switchView = true) {
@@ -453,5 +516,6 @@
 
   renderProgressViews();
   showView("central");
+  startCentralEntrance();
   window.CIOPrototype = Object.freeze({ currentMissionId, execute, reset, requestHint, getProgress: progression.snapshot });
 })();
